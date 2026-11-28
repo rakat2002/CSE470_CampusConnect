@@ -7,7 +7,7 @@ interface Report {
     reason: string;
     reported_by: string | null;
     created_at: string;
-    type: 'resource' | 'question' | 'reply';
+    type: 'resource' | 'question' | 'reply' | 'gallery_item' | 'newsletter_article' | false;
     target_exists: boolean;
     target_hidden: boolean;
     target_text: string;
@@ -18,7 +18,13 @@ interface Props {
     reports: Report[];
 }
 
-const typeLabel = { resource: 'Resource', question: 'Question', reply: 'Reply' };
+const typeLabel: Record<string, string> = {
+    resource: 'Resource',
+    question: 'Question',
+    reply: 'Reply',
+    gallery_item: 'Gallery item',
+    newsletter_article: 'Newsletter article',
+};
 
 export default function Reports({ reports }: Props) {
     function hide(id: number) {
@@ -46,7 +52,7 @@ export default function Reports({ reports }: Props) {
                         {reports.map((report) => (
                             <div key={report.id} className="rounded-lg border p-4">
                                 <p className="text-sm text-gray-500">
-                                    {typeLabel[report.type]} · reported by {report.reported_by ?? 'Unknown'} ·{' '}
+                                    {(report.type && typeLabel[report.type]) || 'Content'} · reported by {report.reported_by ?? 'Unknown'} ·{' '}
                                     {new Date(report.created_at).toLocaleString()}
                                 </p>
 

@@ -13,6 +13,7 @@ import {
     Package,
     ShieldCheck,
     ShoppingBag,
+    Ticket,
     Users,
     ClipboardList,
     Star,
@@ -89,6 +90,11 @@ const mainNavItems: NavItem[] = [
         title: 'Q&A Help',
         href: '/questions',
         icon: MessageCircleQuestion,
+    },
+    {
+        title: 'Campus Queue',
+        href: '/queue',
+        icon: Ticket,
     },
     {
         title: 'Weekly Newsletter',
