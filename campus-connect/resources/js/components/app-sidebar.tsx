@@ -9,6 +9,7 @@ import {
     Images,
     LayoutGrid,
     MessageCircleQuestion,
+    PackageOpen,
     Newspaper,
     Package,
     ShieldCheck,
@@ -90,6 +91,11 @@ const mainNavItems: NavItem[] = [
         title: 'Q&A Help',
         href: '/questions',
         icon: MessageCircleQuestion,
+    },
+    {
+        title: 'Borrowing Hub',
+        href: '/borrow',
+        icon: PackageOpen,
     },
     {
         title: 'Campus Queue',
