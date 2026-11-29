@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\ContentReport;
+use App\Models\GalleryItem;
+use App\Models\NewsletterArticle;
 use App\Models\Question;
 use App\Models\Reply;
 use App\Models\StudyResource;
@@ -11,7 +13,7 @@ use Illuminate\Validation\Rule;
 
 class ContentReportController extends Controller
 {
-    // A student reports a resource, question or reply
+    // A student reports a resource, question, reply, gallery item or newsletter article
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -66,17 +68,23 @@ class ContentReportController extends Controller
                     'created_at' => $report->created_at,
                     'type' => array_search($report->reportable_type, ContentReport::TYPES, true),
                     'target_exists' => $target !== null,
-                    'target_hidden' => (bool) ($target?->is_hidden),
+                    'target_hidden' => $target instanceof NewsletterArticle
+                        ? $target->status === 'rejected'
+                        : (bool) ($target?->is_hidden),
                     'target_text' => match (true) {
                         $target instanceof StudyResource => $target->title.' ('.$target->course_code.')',
                         $target instanceof Question => $target->title,
                         $target instanceof Reply => mb_strimwidth($target->content, 0, 120, '...'),
+                        $target instanceof GalleryItem => $target->caption,
+                        $target instanceof NewsletterArticle => $target->title,
                         default => 'Deleted content',
                     },
                     'target_link' => match (true) {
                         $target instanceof StudyResource => '/resources',
                         $target instanceof Question => '/questions/'.$target->id,
                         $target instanceof Reply => '/questions/'.$target->question_id,
+                        $target instanceof GalleryItem => $target->gallery_album_id ? '/gallery/albums/'.$target->gallery_album_id : '/gallery',
+                        $target instanceof NewsletterArticle => '/newsletter/article/'.$target->id,
                         default => null,
                     },
                 ];
@@ -95,7 +103,16 @@ class ContentReportController extends Controller
         $target = $contentReport->reportable;
 
         if ($target) {
-            $target->update(['is_hidden' => true]);
+            // Newsletter articles have no is_hidden column: rejecting them takes them off the newsletter
+            if ($target instanceof NewsletterArticle) {
+                $target->update([
+                    'status' => 'rejected',
+                    'admin_feedback' => 'Removed by an admin after a student report.',
+                    'published_at' => null,
+                ]);
+            } else {
+                $target->update(['is_hidden' => true]);
+            }
 
             ContentReport::where('reportable_type', $contentReport->reportable_type)
                 ->where('reportable_id', $contentReport->reportable_id)

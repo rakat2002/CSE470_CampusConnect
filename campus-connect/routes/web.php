@@ -14,6 +14,8 @@ use App\Http\Controllers\DonorController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\ListingController;
 use App\Http\Controllers\NewsletterController;
+use App\Http\Controllers\QueueController;
+use App\Http\Controllers\QueueManageController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\StudyResourceController;
 use App\Http\Controllers\TransportRouteController;
@@ -119,6 +121,23 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/content-reports', [ContentReportController::class, 'index'])->name('content-reports.index');
     Route::patch('/content-reports/{contentReport}/hide', [ContentReportController::class, 'hide'])->name('content-reports.hide');
     Route::patch('/content-reports/{contentReport}/dismiss', [ContentReportController::class, 'dismiss'])->name('content-reports.dismiss');
+
+    // ===== Smart Campus Queue and Token Management (Member 2) =====
+    Route::get('/queue', [QueueController::class, 'index'])->name('queue.index');
+    Route::post('/queue/services/{queueService}/tokens', [QueueController::class, 'store'])->name('queue.tokens.store');
+    Route::patch('/queue-tokens/{queueToken}/cancel', [QueueController::class, 'cancel'])->name('queue.tokens.cancel');
+
+    // Counter and service management: admins only
+    Route::middleware('admin')->group(function () {
+        Route::get('/queue/manage', [QueueManageController::class, 'index'])->name('queue.manage');
+        Route::post('/queue/services', [QueueManageController::class, 'store'])->name('queue.services.store');
+        Route::patch('/queue/services/{queueService}', [QueueManageController::class, 'update'])->name('queue.services.update');
+        Route::delete('/queue/services/{queueService}', [QueueManageController::class, 'destroy'])->name('queue.services.destroy');
+        Route::patch('/queue/services/{queueService}/toggle', [QueueManageController::class, 'toggle'])->name('queue.services.toggle');
+        Route::post('/queue/services/{queueService}/call-next', [QueueManageController::class, 'callNext'])->name('queue.services.call-next');
+        Route::patch('/queue-tokens/{queueToken}/served', [QueueManageController::class, 'served'])->name('queue.tokens.served');
+        Route::patch('/queue-tokens/{queueToken}/no-show', [QueueManageController::class, 'noShow'])->name('queue.tokens.no-show');
+    });
 
     // ===== Campus Newsletter - Weekly (Member 5) =====
     Route::get('/newsletter', [NewsletterController::class, 'index'])->name('newsletter.index');
