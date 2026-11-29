@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
-
+use Illuminate\Support\Facades\Storage;
 use App\Models\Listing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,6 +32,7 @@ class ListingController extends Controller
                 'price' => $l->price,
                 'category' => $l->category,
                 'condition' => $l->condition,
+                'image_url' => $l->image ? Storage::url($l->image) : null,
                 'seller' => $l->user->name,          // public info only
                 'department' => $l->user->department, // (no phone / email)
                 'is_mine' => $l->user()->is($request->user()),
@@ -62,33 +63,45 @@ class ListingController extends Controller
         ]);
     }
 
-        public function store(Request $request): RedirectResponse
-    {
-        $data = $this->validatedData($request);
-        $data['status'] = 'pending'; // Admin must approve before it appears in search
+       public function store(Request $request): RedirectResponse
+{
+    $data = $this->validatedData($request);
 
-        $request->user()->listings()->create($data);
-
-        return redirect()->route('listings.mine');
+    if ($request->hasFile('image')) {
+        $data['image'] = $request->file('image')->store('listings', 'public');
     }
 
-    public function update(Request $request, Listing $listing): RedirectResponse
-    {
-        $this->ensureOwner($request, $listing);
-        abort_if($listing->status === 'sold', 403, 'Sold listings cannot be edited.');
+    $data['status'] = 'pending';
 
-        $data = $this->validatedData($request);
+    $request->user()->listings()->create($data);
 
-        // A rejected listing that is fixed goes back to the Admin for review
-        if ($listing->status === 'rejected') {
-            $data['status'] = 'pending';
-            $data['rejection_reason'] = null;
+    return redirect()->route('listings.mine');
+}
+
+  public function update(Request $request, Listing $listing): RedirectResponse
+{
+    $this->ensureOwner($request, $listing);
+    abort_if($listing->status === 'sold', 403, 'Sold listings cannot be edited.');
+
+    $data = $this->validatedData($request);
+    unset($data['image']);
+    if ($request->hasFile('image')) {
+        if ($listing->image) {
+            Storage::disk('public')->delete($listing->image);
         }
 
-        $listing->update($data);
-
-        return redirect()->route('listings.mine');
+        $data['image'] = $request->file('image')->store('listings', 'public');
     }
+
+    if ($listing->status === 'rejected') {
+        $data['status'] = 'pending';
+        $data['rejection_reason'] = null;
+    }
+
+    $listing->update($data);
+
+    return redirect()->route('listings.mine');
+}
 
     public function markSold(Request $request, Listing $listing): RedirectResponse
     {
@@ -124,16 +137,17 @@ class ListingController extends Controller
    
 
     // Validation rules shared by create and edit
-    private function validatedData(Request $request): array
-    {
-        return $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'description' => ['required', 'string', 'max:1000'],
-            'price' => ['required', 'numeric', 'min:0', 'max:1000000'],
-            'category' => ['required', Rule::in(Listing::CATEGORIES)],
-            'condition' => ['required', Rule::in(Listing::CONDITIONS)],
-        ]);
-    }
+  private function validatedData(Request $request): array
+{
+    return $request->validate([
+        'name' => ['required', 'string', 'max:100'],
+        'description' => ['required', 'string', 'max:1000'],
+        'price' => ['required', 'numeric', 'min:0', 'max:1000000'],
+        'category' => ['required', Rule::in(Listing::CATEGORIES)],
+        'condition' => ['required', Rule::in(Listing::CONDITIONS)],
+        'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+    ]);
+}
 
     // Rule: students can only edit/delete their own listings
     private function ensureOwner(Request $request, Listing $listing): void

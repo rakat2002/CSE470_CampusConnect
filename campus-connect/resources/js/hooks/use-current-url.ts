@@ -1,3 +1,4 @@
+
 import type { InertiaLinkProps } from '@inertiajs/react';
 import { usePage } from '@inertiajs/react';
 import { toUrl } from '@/lib/utils';
@@ -26,53 +27,60 @@ export type UseCurrentUrlReturn = {
     whenCurrentUrl: WhenCurrentUrlFn;
 };
 
+const normalizePath = (path: string): string => {
+    const normalized = path.replace(/\/+$/, '');
+    return normalized || '/';
+};
+
 export function useCurrentUrl(): UseCurrentUrlReturn {
     const page = usePage();
-    const currentUrlPath = new URL(
-        page.url,
+
+    const baseUrl =
         typeof window !== 'undefined'
             ? window.location.origin
-            : 'http://localhost',
-    ).pathname;
+            : 'http://localhost';
+
+    const currentUrlPath = normalizePath(
+        new URL(page.url, baseUrl).pathname,
+    );
 
     const isCurrentUrl: IsCurrentUrlFn = (
-        urlToCheck: NonNullable<InertiaLinkProps['href']>,
-        currentUrl?: string,
-        startsWith: boolean = false,
+        urlToCheck,
+        currentUrl,
+        startsWith = false,
     ) => {
-        const urlToCompare = currentUrl ?? currentUrlPath;
-        const urlString = toUrl(urlToCheck);
-
-        const comparePath = (path: string): boolean =>
-            startsWith ? urlToCompare.startsWith(path) : path === urlToCompare;
-
-        if (!urlString.startsWith('http')) {
-            return comparePath(urlString);
-        }
-
         try {
-            const absoluteUrl = new URL(urlString);
+            const targetPath = normalizePath(
+                new URL(toUrl(urlToCheck), baseUrl).pathname,
+            );
 
-            return comparePath(absoluteUrl.pathname);
+            const urlToCompare = normalizePath(
+                currentUrl ?? currentUrlPath,
+            );
+
+            if (startsWith) {
+                return (
+                    urlToCompare === targetPath ||
+                    urlToCompare.startsWith(`${targetPath}/`)
+                );
+            }
+
+            return targetPath === urlToCompare;
         } catch {
             return false;
         }
     };
 
     const isCurrentOrParentUrl: IsCurrentOrParentUrlFn = (
-        urlToCheck: NonNullable<InertiaLinkProps['href']>,
-        currentUrl?: string,
-    ) => {
-        return isCurrentUrl(urlToCheck, currentUrl, true);
-    };
+        urlToCheck,
+        currentUrl,
+    ) => isCurrentUrl(urlToCheck, currentUrl, true);
 
-    const whenCurrentUrl: WhenCurrentUrlFn = <TIfTrue, TIfFalse = null>(
-        urlToCheck: NonNullable<InertiaLinkProps['href']>,
-        ifTrue: TIfTrue,
-        ifFalse: TIfFalse = null as TIfFalse,
-    ): TIfTrue | TIfFalse => {
-        return isCurrentUrl(urlToCheck) ? ifTrue : ifFalse;
-    };
+    const whenCurrentUrl: WhenCurrentUrlFn = (
+        urlToCheck,
+        ifTrue,
+        ifFalse = null as never,
+    ) => (isCurrentUrl(urlToCheck) ? ifTrue : ifFalse);
 
     return {
         currentUrl: currentUrlPath,

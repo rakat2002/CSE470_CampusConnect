@@ -1,29 +1,27 @@
 
 import { Link, usePage } from '@inertiajs/react';
 import {
-    BookOpen,
-    Droplet,
     FileText,
-    FolderGit2,
     HeartPulse,
     Images,
     LayoutGrid,
     MessageCircleQuestion,
     PackageOpen,
     Newspaper,
-    Package,
     ShieldCheck,
     ShoppingBag,
     Ticket,
     Users,
     ClipboardList,
     Star,
-    GraduationCap
+    GraduationCap,
 } from 'lucide-react';
+
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
+
 import {
     Sidebar,
     SidebarContent,
@@ -33,6 +31,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+
 import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
 
@@ -43,30 +42,49 @@ const mainNavItems: NavItem[] = [
         icon: LayoutGrid,
     },
     {
-    title: 'Faculty Directory',
-    href: '/faculty',
-    icon: GraduationCap,
+        title: 'Faculty Directory',
+        href: '/faculty',
+        icon: GraduationCap,
     },
+
+    // Blood Donation with submenu
     {
-        title: 'Find Donors',
+        title: 'Blood Donation',
         href: '/blood/donors',
-        icon: Droplet,
-    },
-    {
-        title: 'My Donor Profile',
-        href: '/blood/my-donor',
         icon: HeartPulse,
+        items: [
+            {
+                title: 'Find Blood Donors',
+                href: '/blood/donors',
+            },
+            {
+                title: 'My Donor Profile',
+                href: '/blood/my-donor',
+            },
+        ],
     },
+
+    // Marketplace with submenu
     {
         title: 'Marketplace',
         href: '/marketplace',
         icon: ShoppingBag,
+        items: [
+            {
+                title: 'Browse Products',
+                href: '/marketplace',
+            },
+            {
+                title: 'Sell an Item',
+                href: '/marketplace/create',
+            },
+            {
+                title: 'My Listings',
+                href: '/marketplace/mine',
+            },
+        ],
     },
-    {
-        title: 'My Listings',
-        href: '/marketplace/mine',
-        icon: Package,
-    },
+
     {
         title: 'Collaboration Hub',
         href: '/collaboration',
@@ -117,7 +135,6 @@ const mainNavItems: NavItem[] = [
 const footerNavItems: NavItem[] = [];
 
 export function AppSidebar() {
-    // Read the logged-in user; admins get one extra menu item
     const { auth } = usePage().props as unknown as {
         auth: { user: { role?: string } };
     };
