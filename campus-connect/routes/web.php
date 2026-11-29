@@ -4,6 +4,8 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\FacultyController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\BorrowItemController;
+use App\Http\Controllers\BorrowRequestController;
 use App\Http\Controllers\StudyPlannerController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FeedbackReportController;
@@ -121,6 +123,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/content-reports', [ContentReportController::class, 'index'])->name('content-reports.index');
     Route::patch('/content-reports/{contentReport}/hide', [ContentReportController::class, 'hide'])->name('content-reports.hide');
     Route::patch('/content-reports/{contentReport}/dismiss', [ContentReportController::class, 'dismiss'])->name('content-reports.dismiss');
+
+    // ===== Smart Campus Borrowing Hub (Member 2) =====
+    Route::get('/borrow', [BorrowItemController::class, 'index'])->name('borrow.index');
+    Route::get('/borrow/my', [BorrowRequestController::class, 'mine'])->name('borrow.my');
+    Route::get('/borrow/desk', [BorrowRequestController::class, 'desk'])->name('borrow.desk');
+    Route::post('/borrow/items', [BorrowItemController::class, 'store'])->name('borrow.items.store');
+    Route::patch('/borrow/items/{borrowItem}', [BorrowItemController::class, 'update'])->name('borrow.items.update');
+    Route::delete('/borrow/items/{borrowItem}', [BorrowItemController::class, 'destroy'])->name('borrow.items.destroy');
+    Route::post('/borrow/items/{borrowItem}/requests', [BorrowRequestController::class, 'store'])->name('borrow.requests.store');
+    Route::patch('/borrow-requests/{borrowRequest}/cancel', [BorrowRequestController::class, 'cancel'])->name('borrow.requests.cancel');
+    Route::patch('/borrow-requests/{borrowRequest}/approve', [BorrowRequestController::class, 'approve'])->name('borrow.requests.approve');
+    Route::patch('/borrow-requests/{borrowRequest}/reject', [BorrowRequestController::class, 'reject'])->name('borrow.requests.reject');
+    Route::patch('/borrow-requests/{borrowRequest}/borrowed', [BorrowRequestController::class, 'markBorrowed'])->name('borrow.requests.borrowed');
+    Route::patch('/borrow-requests/{borrowRequest}/returned', [BorrowRequestController::class, 'markReturned'])->name('borrow.requests.returned');
 
     // ===== Smart Campus Queue and Token Management (Member 2) =====
     Route::get('/queue', [QueueController::class, 'index'])->name('queue.index');
