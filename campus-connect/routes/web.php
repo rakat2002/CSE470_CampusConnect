@@ -1,6 +1,6 @@
 
 <?php
-use App\Http\Controllers\InboxController;
+
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\FacultyController;
 use App\Http\Controllers\AdminController;
@@ -9,6 +9,11 @@ use App\Http\Controllers\BorrowRequestController;
 use App\Http\Controllers\StudyPlannerController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FeedbackReportController;
+use App\Http\Controllers\FoodAdminController;
+use App\Http\Controllers\FoodCartController;
+use App\Http\Controllers\FoodKitchenController;
+use App\Http\Controllers\FoodMenuController;
+use App\Http\Controllers\FoodOrderController;
 use App\Http\Controllers\CollaborationInvitationController;
 use App\Http\Controllers\CollaborationPostController;
 use App\Http\Controllers\ContentReportController;
@@ -55,12 +60,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/feedback/{feedback}/report', [FeedbackReportController::class, 'store'])
         ->name('feedback.report');
 
-    // ===== Blood Donation (Ayome) =====
+    // ===== Blood Donation (Member 1) =====
     Route::get('blood/donors', [DonorController::class, 'index'])->name('donors.index');
     Route::get('blood/my-donor', [DonorController::class, 'edit'])->name('donors.edit');
     Route::post('blood/my-donor', [DonorController::class, 'save'])->name('donors.save');
 
-    // ===== Campus Marketplace (Ayome) =====
+    // ===== Campus Marketplace (Member 1) =====
     Route::get('marketplace', [ListingController::class, 'index'])->name('listings.index');
     Route::get('marketplace/mine', [ListingController::class, 'mine'])->name('listings.mine');
     Route::get('marketplace/create', [ListingController::class, 'create'])->name('listings.create');
@@ -69,18 +74,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('marketplace/{listing}', [ListingController::class, 'update'])->name('listings.update');
     Route::delete('marketplace/{listing}', [ListingController::class, 'destroy'])->name('listings.destroy');
     Route::patch('marketplace/{listing}/sold', [ListingController::class, 'markSold'])->name('listings.sold');
-// ===== Buyer-Seller Inbox (Member 1) =====
-Route::get('/inbox', [InboxController::class, 'index'])
-    ->name('inbox.index');
 
-Route::get('/inbox/{conversation}', [InboxController::class, 'show'])
-    ->name('inbox.show');
-
-Route::post('/marketplace/{listing}/conversations', [InboxController::class, 'start'])
-    ->name('inbox.start');
-
-Route::post('/inbox/{conversation}/messages', [InboxController::class, 'send'])
-    ->name('inbox.messages.send');
     // ===== Student Collaboration Hub (Member 2) =====
     Route::get('/collaboration', [CollaborationPostController::class, 'index'])
         ->name('collaboration.index');
@@ -134,6 +128,32 @@ Route::post('/inbox/{conversation}/messages', [InboxController::class, 'send'])
     Route::get('/content-reports', [ContentReportController::class, 'index'])->name('content-reports.index');
     Route::patch('/content-reports/{contentReport}/hide', [ContentReportController::class, 'hide'])->name('content-reports.hide');
     Route::patch('/content-reports/{contentReport}/dismiss', [ContentReportController::class, 'dismiss'])->name('content-reports.dismiss');
+
+    // ===== Campus Food Delivery (Member 2) =====
+    Route::get('/food', [FoodMenuController::class, 'index'])->name('food.index');
+    Route::get('/food/sellers/{foodSeller}', [FoodMenuController::class, 'seller'])->name('food.sellers.show');
+    Route::post('/food/cart', [FoodCartController::class, 'store'])->name('food.cart.store');
+    Route::patch('/food/cart/{foodCartItem}', [FoodCartController::class, 'update'])->name('food.cart.update');
+    Route::delete('/food/cart/{foodCartItem}', [FoodCartController::class, 'destroy'])->name('food.cart.destroy');
+    Route::post('/food/checkout', [FoodCartController::class, 'checkout'])->name('food.checkout');
+    Route::get('/food/orders', [FoodOrderController::class, 'index'])->name('food.orders');
+    Route::patch('/food/orders/{foodOrder}/cancel', [FoodOrderController::class, 'cancel'])->name('food.orders.cancel');
+    Route::post('/food/orders/{foodOrder}/review', [FoodOrderController::class, 'review'])->name('food.orders.review');
+    Route::get('/food/kitchen', [FoodKitchenController::class, 'index'])->name('food.kitchen');
+    Route::post('/food/kitchen', [FoodKitchenController::class, 'storeSeller'])->name('food.kitchen.store');
+    Route::patch('/food/kitchen', [FoodKitchenController::class, 'updateSeller'])->name('food.kitchen.update');
+    Route::post('/food/items', [FoodKitchenController::class, 'storeItem'])->name('food.items.store');
+    Route::patch('/food/items/{foodItem}', [FoodKitchenController::class, 'updateItem'])->name('food.items.update');
+    Route::delete('/food/items/{foodItem}', [FoodKitchenController::class, 'destroyItem'])->name('food.items.destroy');
+    Route::patch('/food/items/{foodItem}/toggle', [FoodKitchenController::class, 'toggleItem'])->name('food.items.toggle');
+    Route::patch('/food/kitchen/orders/{foodOrder}', [FoodKitchenController::class, 'updateOrder'])->name('food.kitchen.orders.update');
+
+    // Suspending sellers and removing listings: admins only
+    Route::middleware('admin')->group(function () {
+        Route::get('/food/admin', [FoodAdminController::class, 'index'])->name('food.admin');
+        Route::patch('/food/admin/sellers/{foodSeller}/toggle', [FoodAdminController::class, 'toggleSeller'])->name('food.admin.sellers.toggle');
+        Route::patch('/food/admin/items/{foodItem}/toggle', [FoodAdminController::class, 'toggleItem'])->name('food.admin.items.toggle');
+    });
 
     // ===== Smart Campus Borrowing Hub (Member 2) =====
     Route::get('/borrow', [BorrowItemController::class, 'index'])->name('borrow.index');

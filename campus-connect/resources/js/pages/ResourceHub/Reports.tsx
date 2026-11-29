@@ -7,7 +7,7 @@ interface Report {
     reason: string;
     reported_by: string | null;
     created_at: string;
-    type: 'resource' | 'question' | 'reply' | 'gallery_item' | 'newsletter_article' | false;
+    type: 'resource' | 'question' | 'reply' | 'gallery_item' | 'newsletter_article' | 'food_seller' | 'food_item' | false;
     target_exists: boolean;
     target_hidden: boolean;
     target_text: string;
@@ -24,6 +24,8 @@ const typeLabel: Record<string, string> = {
     reply: 'Reply',
     gallery_item: 'Gallery item',
     newsletter_article: 'Newsletter article',
+    food_seller: 'Food seller',
+    food_item: 'Food listing',
 };
 
 export default function Reports({ reports }: Props) {
