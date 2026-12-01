@@ -92,6 +92,11 @@ const mainNavItems: NavItem[] = [
         icon: Users,
     },
     {
+    title: 'Study Buddy',
+    href: '/study-buddy',
+    icon: Users,
+},
+    {
         title: 'Personal Study Planner',
         href: '/study-planner',
         icon: ClipboardList,

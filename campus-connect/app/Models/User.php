@@ -4,15 +4,18 @@ namespace App\Models;
 
 use App\Models\CollaborationPost;
 use App\Models\CollaborationRequest;
+use App\Models\StudyBuddyProfile;
+use App\Models\StudyBuddyRequest;
+use App\Models\StudyBuddyConnection;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Carbon;
 
 #[Fillable(['name', 'student_id', 'department', 'phone', 'role', 'email', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
@@ -22,6 +25,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     // Shared: roles
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
@@ -58,17 +62,17 @@ class User extends Authenticatable
 
     // Student Collaboration Hub
 
-    public function collaborationPosts()
+    public function collaborationPosts(): HasMany
     {
         return $this->hasMany(CollaborationPost::class);
     }
 
-    public function collaborationRequests()
+    public function collaborationRequests(): HasMany
     {
         return $this->hasMany(CollaborationRequest::class);
     }
 
-    public function receivedCollaborationRequests()
+    public function receivedCollaborationRequests(): HasManyThrough
     {
         return $this->hasManyThrough(
             CollaborationRequest::class,
@@ -98,6 +102,36 @@ class User extends Authenticatable
     public function galleryItems(): HasMany
     {
         return $this->hasMany(GalleryItem::class);
+    }
+
+    // Study Buddy Finder
+public function studyBuddyPosts(): HasMany
+{
+    return $this->hasMany(StudyBuddyPost::class);
+}
+    public function studyBuddyProfile(): HasOne
+    {
+        return $this->hasOne(StudyBuddyProfile::class);
+    }
+
+    public function sentStudyBuddyRequests(): HasMany
+    {
+        return $this->hasMany(StudyBuddyRequest::class, 'sender_id');
+    }
+
+    public function receivedStudyBuddyRequests(): HasMany
+    {
+        return $this->hasMany(StudyBuddyRequest::class, 'receiver_id');
+    }
+
+    public function studyBuddyConnectionsAsUserOne(): HasMany
+    {
+        return $this->hasMany(StudyBuddyConnection::class, 'user_one_id');
+    }
+
+    public function studyBuddyConnectionsAsUserTwo(): HasMany
+    {
+        return $this->hasMany(StudyBuddyConnection::class, 'user_two_id');
     }
 
     protected function casts(): array
