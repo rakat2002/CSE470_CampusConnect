@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Donor;
 use App\Models\Listing;
+use App\Models\StudyBuddyPost;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,12 +20,20 @@ class AdminController extends Controller
             ->oldest()
             ->get()
             ->map(function ($listing) {
-               $listing->image_url = $listing->image
-    ? asset('storage/' . $listing->image)
-    : null;
+                $listing->image_url = $listing->image
+                    ? asset('storage/' . $listing->image)
+                    : null;
 
                 return $listing;
             });
+
+        // Pending Study Buddy posts
+        $studyBuddyPosts = StudyBuddyPost::with(
+            'user:id,name,student_id,department'
+        )
+            ->where('status', 'pending')
+            ->oldest()
+            ->get();
 
         return Inertia::render('admin/dashboard', [
             'stats' => [
@@ -32,6 +41,7 @@ class AdminController extends Controller
                 'pendingDonors' => Donor::where('approval_status', 'pending')->count(),
                 'liveListings' => Listing::where('status', 'available')->count(),
                 'approvedDonors' => Donor::where('approval_status', 'approved')->count(),
+                'pendingStudyBuddyPosts' => StudyBuddyPost::where('status', 'pending')->count(),
             ],
 
             'listings' => $listings,
@@ -40,6 +50,8 @@ class AdminController extends Controller
                 ->where('approval_status', 'pending')
                 ->oldest()
                 ->get(),
+
+            'studyBuddyPosts' => $studyBuddyPosts,
         ]);
     }
 
@@ -113,6 +125,47 @@ class AdminController extends Controller
 
         $donor->update([
             'approval_status' => 'rejected',
+            'rejection_reason' => $data['reason'],
+        ]);
+
+        return back();
+    }
+
+    // Approve Study Buddy post
+    public function approveStudyBuddyPost(
+        StudyBuddyPost $studyBuddyPost
+    ): RedirectResponse {
+        abort_unless(
+            $studyBuddyPost->status === 'pending',
+            422,
+            'Only pending Study Buddy posts can be approved.'
+        );
+
+        $studyBuddyPost->update([
+            'status' => 'approved',
+            'rejection_reason' => null,
+        ]);
+
+        return back();
+    }
+
+    // Reject Study Buddy post
+    public function rejectStudyBuddyPost(
+        Request $request,
+        StudyBuddyPost $studyBuddyPost
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+
+        abort_unless(
+            $studyBuddyPost->status === 'pending',
+            422,
+            'Only pending Study Buddy posts can be rejected.'
+        );
+
+        $studyBuddyPost->update([
+            'status' => 'rejected',
             'rejection_reason' => $data['reason'],
         ]);
 
