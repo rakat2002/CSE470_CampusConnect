@@ -1,3 +1,4 @@
+
 import { Link, usePage } from '@inertiajs/react';
 import {
     FileText,
@@ -48,13 +49,6 @@ const mainNavItems: NavItem[] = [
         icon: GraduationCap,
     },
     {
-        title: 'Semester Information',
-        href: '/semester-calendar',
-        icon: CalendarDays,
-    },
-
-    // Blood Donation with submenu
-    {
         title: 'Blood Donation',
         href: '/blood/donors',
         icon: HeartPulse,
@@ -69,8 +63,6 @@ const mainNavItems: NavItem[] = [
             },
         ],
     },
-
-    // Marketplace with submenu
     {
         title: 'Marketplace',
         href: '/marketplace',
@@ -90,7 +82,6 @@ const mainNavItems: NavItem[] = [
             },
         ],
     },
-
     {
         title: 'Collaboration Hub',
         href: '/collaboration',
@@ -155,22 +146,36 @@ export function AppSidebar() {
         auth: { user: { role?: string } };
     };
 
-    const navItems: NavItem[] =
-        auth.user?.role === 'admin'
-            ? [
-                  ...mainNavItems,
-                  {
-                      title: 'Semester Calendar Management',
-                      href: '/admin/semester-calendars',
-                      icon: CalendarDays,
-                  },
-                  {
-                      title: 'Admin Panel',
-                      href: '/admin',
-                      icon: ShieldCheck,
-                  },
-              ]
-            : mainNavItems;
+    const isAdmin = auth.user?.role === 'admin';
+
+    const navItems: NavItem[] = isAdmin
+        ? [
+              ...mainNavItems,
+              {
+                  title: 'Management',
+                  href: '/admin/semester-calendars',
+                  icon: CalendarDays,
+                  items: [
+                      {
+                          title: 'Semester & Academic Calendar Management',
+                          href: '/admin/semester-calendars',
+                      },
+                  ],
+              },
+              {
+                  title: 'Admin Panel',
+                  href: '/admin',
+                  icon: ShieldCheck,
+              },
+          ]
+        : [
+              ...mainNavItems,
+              {
+                  title: 'Semester & Academic Calendar',
+                  href: '/semester-calendar',
+                  icon: CalendarDays,
+              },
+          ];
 
     return (
         <Sidebar collapsible="icon" variant="inset">

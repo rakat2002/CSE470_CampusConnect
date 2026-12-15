@@ -3,7 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\SemesterCalendar;
+use App\Models\AcademicEvent;
+use App\Models\User;
+use App\Notifications\SemesterCalendarUpdated;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
 
 class AdminSemesterCalendarController extends Controller
@@ -12,8 +16,11 @@ class AdminSemesterCalendarController extends Controller
     {
         $calendars = SemesterCalendar::orderByDesc('created_at')->get();
 
+        $events = AcademicEvent::latest()->get();
+
         return Inertia::render('admin/semester-calendars', [
             'calendars' => $calendars,
+            'events' => $events,
         ]);
     }
 
@@ -25,7 +32,10 @@ class AdminSemesterCalendarController extends Controller
             if (is_string($value)) {
                 $request->merge([
                     $field => array_values(array_filter(
-                        array_map('trim', preg_split('/\r\n|\r|\n/', $value)),
+                        array_map(
+                            'trim',
+                            preg_split('/\r\n|\r|\n/', $value)
+                        ),
                         fn ($item) => $item !== ''
                     )),
                 ]);
@@ -65,11 +75,57 @@ class AdminSemesterCalendarController extends Controller
     {
         $data = $this->validateCalendar($request);
 
-        if ($semesterCalendar->status !== 'draft') {
-            $data['status'] = 'updated';
-        }
+        $wasPublished = in_array(
+            $semesterCalendar->status,
+            ['published', 'updated']
+        );
+
+        $oldData = [
+            'title' => $semesterCalendar->title,
+            'academic_session' => $semesterCalendar->academic_session,
+            'semester' => $semesterCalendar->semester,
+            'start_date' => $semesterCalendar->start_date?->format('Y-m-d'),
+            'end_date' => $semesterCalendar->end_date?->format('Y-m-d'),
+            'class_dates' => $semesterCalendar->class_dates,
+            'holidays' => $semesterCalendar->holidays,
+            'breaks' => $semesterCalendar->breaks,
+            'department' => $semesterCalendar->department,
+        ];
 
         $semesterCalendar->update($data);
+        $semesterCalendar->refresh();
+
+        $newData = [
+            'title' => $semesterCalendar->title,
+            'academic_session' => $semesterCalendar->academic_session,
+            'semester' => $semesterCalendar->semester,
+            'start_date' => $semesterCalendar->start_date?->format('Y-m-d'),
+            'end_date' => $semesterCalendar->end_date?->format('Y-m-d'),
+            'class_dates' => $semesterCalendar->class_dates,
+            'holidays' => $semesterCalendar->holidays,
+            'breaks' => $semesterCalendar->breaks,
+            'department' => $semesterCalendar->department,
+        ];
+
+        if ($wasPublished && $oldData != $newData) {
+            $semesterCalendar->update([
+                'status' => 'updated',
+            ]);
+
+            $users = User::where('role', '!=', 'admin')
+                ->when($semesterCalendar->department, function ($query) use ($semesterCalendar) {
+                    $query->where(
+                        'department',
+                        $semesterCalendar->department
+                    );
+                })
+                ->get();
+
+            Notification::send(
+                $users,
+                new SemesterCalendarUpdated($semesterCalendar->fresh())
+            );
+        }
 
         return redirect()
             ->route('admin.semester-calendars.index')
