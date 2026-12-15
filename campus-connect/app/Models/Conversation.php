@@ -10,6 +10,7 @@ class Conversation extends Model
 {
     protected $fillable = [
         'listing_id',
+        'lost_found_claim_id',
         'buyer_id',
         'seller_id',
     ];
@@ -17,6 +18,11 @@ class Conversation extends Model
     public function listing(): BelongsTo
     {
         return $this->belongsTo(Listing::class);
+    }
+
+    public function lostFoundClaim(): BelongsTo
+    {
+        return $this->belongsTo(LostFoundClaim::class);
     }
 
     public function buyer(): BelongsTo

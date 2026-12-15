@@ -14,6 +14,17 @@ type Listing = {
     image: string | null;
 };
 
+type LostFoundItem = {
+    id: number;
+    title: string;
+    type: string;
+};
+
+type LostFoundClaim = {
+    id: number;
+    item: LostFoundItem;
+};
+
 type Message = {
     id: number;
     body: string;
@@ -23,7 +34,8 @@ type Message = {
 
 type Conversation = {
     id: number;
-    listing: Listing;
+    listing: Listing | null;
+    lost_found_claim: LostFoundClaim | null;
     buyer: Person;
     seller: Person;
     messages: Message[];
@@ -44,13 +56,12 @@ export default function InboxIndex({
             <Head title="My Inbox" />
 
             <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
-
                 {/* Page Header */}
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <h1 className="text-3xl font-bold">My Inbox</h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            All your buyer and seller conversations in one place.
+                            All your buyer, seller, and Lost & Found conversations in one place.
                         </p>
                     </div>
 
@@ -73,8 +84,7 @@ export default function InboxIndex({
                             </h2>
 
                             <p className="mt-2 text-sm text-muted-foreground">
-                                When you message a seller or receive a
-                                message, your conversations will appear here.
+                                When you message a seller or someone claims your found item, conversations will appear here.
                             </p>
 
                             <Link
@@ -95,6 +105,15 @@ export default function InboxIndex({
                                 const lastMessage =
                                     conversation.messages?.[0];
 
+                                const itemName =
+                                    conversation.listing?.name ??
+                                    conversation.lost_found_claim?.item?.title ??
+                                    'Conversation';
+
+                                const isLostFound =
+                                    !conversation.listing &&
+                                    !!conversation.lost_found_claim;
+
                                 return (
                                     <Link
                                         key={conversation.id}
@@ -102,7 +121,7 @@ export default function InboxIndex({
                                         className="flex items-center gap-4 p-4 transition hover:bg-muted/50"
                                     >
                                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xl">
-                                            💬
+                                            {isLostFound ? '🔎' : '💬'}
                                         </div>
 
                                         <div className="min-w-0 flex-1">
@@ -119,7 +138,10 @@ export default function InboxIndex({
                                             </div>
 
                                             <p className="truncate text-sm text-muted-foreground">
-                                                Item: {conversation.listing.name}
+                                                {isLostFound
+                                                    ? 'Lost & Found: '
+                                                    : 'Marketplace: '}
+                                                {itemName}
                                             </p>
 
                                             <p className="mt-1 truncate text-sm">

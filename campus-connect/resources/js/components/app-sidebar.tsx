@@ -17,6 +17,7 @@ import {
     Star,
     GraduationCap,
     CalendarDays,
+    Search,
 } from 'lucide-react';
 
 import AppLogo from '@/components/app-logo';
@@ -91,6 +92,11 @@ const mainNavItems: NavItem[] = [
         title: 'Study Buddy',
         href: '/study-buddy',
         icon: Users,
+    },
+    {
+        title: 'Lost & Found',
+        href: '/lost-found',
+        icon: Search,
     },
     {
         title: 'Personal Study Planner',

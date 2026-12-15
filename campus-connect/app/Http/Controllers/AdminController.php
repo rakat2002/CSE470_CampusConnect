@@ -9,6 +9,7 @@ use App\Models\Feedback;
 use App\Models\FeedbackReport;
 use App\Models\FeedbackCategory;
 use App\Models\FeedbackTarget;
+use App\Models\LostFoundItem;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,6 +20,7 @@ class AdminController extends Controller
 {
     public function index(): Response
     {
+        // Pending Marketplace listings
         $listings = Listing::with('user:id,name,student_id,department')
             ->where('status', 'pending')
             ->oldest()
@@ -31,6 +33,7 @@ class AdminController extends Controller
                 return $listing;
             });
 
+        // Pending Study Buddy posts
         $studyBuddyPosts = StudyBuddyPost::with(
             'user:id,name,student_id,department'
         )
@@ -38,6 +41,7 @@ class AdminController extends Controller
             ->oldest()
             ->get();
 
+        // Reported Feedback
         $reportedFeedback = FeedbackReport::with([
             'feedback.user:id,name',
             'user:id,name',
@@ -50,6 +54,7 @@ class AdminController extends Controller
 
         $visibleFeedback = Feedback::where('status', 'visible');
 
+        // Feedback trends
         $feedbackTrends = Feedback::where('status', 'visible')
             ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month")
             ->selectRaw('COUNT(*) as total')
@@ -58,6 +63,7 @@ class AdminController extends Controller
             ->orderBy('month')
             ->get();
 
+        // Feedback ratings by category
         $categoryRatings = Feedback::where('status', 'visible')
             ->select('category')
             ->selectRaw('COUNT(*) as total')
@@ -65,6 +71,21 @@ class AdminController extends Controller
             ->groupBy('category')
             ->orderBy('category')
             ->get();
+
+        // Pending Lost & Found reports
+        $lostFoundItems = LostFoundItem::with(
+            'user:id,name,student_id,department'
+        )
+            ->where('status', 'pending')
+            ->oldest()
+            ->get()
+            ->map(function ($item) {
+                $item->image_url = $item->image
+                    ? asset('storage/' . $item->image)
+                    : null;
+
+                return $item;
+            });
 
         return Inertia::render('admin/dashboard', [
             'stats' => [
@@ -75,6 +96,9 @@ class AdminController extends Controller
                 'pendingStudyBuddyPosts' => StudyBuddyPost::where('status', 'pending')->count(),
                 'reportedFeedback' => $reportedFeedback->count(),
                 'averageRating' => round($visibleFeedback->avg('rating') ?? 0, 1),
+
+                // Lost & Found statistics
+                'pendingLostFoundItems' => LostFoundItem::where('status', 'pending')->count(),
             ],
 
             'listings' => $listings,
@@ -86,6 +110,7 @@ class AdminController extends Controller
 
             'studyBuddyPosts' => $studyBuddyPosts,
 
+            // Feedback data
             'reportedFeedback' => $reportedFeedback,
 
             'feedbackCategories' => FeedbackCategory::with('targets')
@@ -99,6 +124,9 @@ class AdminController extends Controller
             'feedbackTrends' => $feedbackTrends,
 
             'categoryRatings' => $categoryRatings,
+
+            // Lost & Found reports
+            'lostFoundItems' => $lostFoundItems,
         ]);
     }
 
@@ -176,15 +204,49 @@ class AdminController extends Controller
         return back();
     }
 
+    // Hide Feedback
     public function hideFeedback(Feedback $feedback): RedirectResponse
     {
         $feedback->update(['status' => 'hidden']);
         return back();
     }
 
+    // Delete Feedback
     public function deleteFeedback(Feedback $feedback): RedirectResponse
     {
         $feedback->delete();
+        return back();
+    }
+
+    // Approve Lost & Found report
+    public function approveLostFoundItem(LostFoundItem $item): RedirectResponse
+    {
+        abort_unless($item->status === 'pending', 422);
+
+        $item->update([
+            'status' => 'approved',
+            'rejection_reason' => null,
+        ]);
+
+        return back();
+    }
+
+    // Reject Lost & Found report
+    public function rejectLostFoundItem(
+        Request $request,
+        LostFoundItem $item
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+
+        abort_unless($item->status === 'pending', 422);
+
+        $item->update([
+            'status' => 'rejected',
+            'rejection_reason' => $data['reason'],
+        ]);
+
         return back();
     }
 }
