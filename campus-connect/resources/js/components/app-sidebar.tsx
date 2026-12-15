@@ -16,6 +16,7 @@ import {
     ClipboardList,
     Star,
     GraduationCap,
+    Search,
 } from 'lucide-react';
 
 import AppLogo from '@/components/app-logo';
@@ -92,10 +93,15 @@ const mainNavItems: NavItem[] = [
         icon: Users,
     },
     {
-    title: 'Study Buddy',
-    href: '/study-buddy',
-    icon: Users,
-},
+        title: 'Study Buddy',
+        href: '/study-buddy',
+        icon: Users,
+    },
+    {
+        title: 'Lost & Found',
+        href: '/lost-found',
+        icon: Search,
+    },
     {
         title: 'Personal Study Planner',
         href: '/study-planner',

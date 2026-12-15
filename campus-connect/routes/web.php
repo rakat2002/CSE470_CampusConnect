@@ -1,5 +1,7 @@
+
 <?php
 
+use App\Http\Controllers\LostFoundController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BorrowItemController;
 use App\Http\Controllers\BorrowRequestController;
@@ -52,41 +54,40 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/study-planner/{studyPlannerItem}', [StudyPlannerController::class, 'destroy'])
         ->name('study-planner.destroy');
 
-// Study Buddy Private Messaging
-Route::get(
-    '/study-buddy/chat/{connection}',
-    [StudyBuddyMessageController::class, 'show']
-)->name('study-buddy.chat');
+    // ===== Study Buddy Private Messaging =====
 
-Route::post(
-    '/study-buddy/chat/{connection}/messages',
-    [StudyBuddyMessageController::class, 'store']
-)->name('study-buddy.chat.messages.store');
+    Route::get(
+        '/study-buddy/chat/{connection}',
+        [StudyBuddyMessageController::class, 'show']
+    )->name('study-buddy.chat');
+
+    Route::post(
+        '/study-buddy/chat/{connection}/messages',
+        [StudyBuddyMessageController::class, 'store']
+    )->name('study-buddy.chat.messages.store');
+
     // ===== Study Buddy Finder =====
 
-Route::get('/study-buddy', [StudyBuddyController::class, 'index'])
-    ->name('study-buddy.index');
+    Route::get('/study-buddy', [StudyBuddyController::class, 'index'])
+        ->name('study-buddy.index');
 
-// Create, edit and delete posts
-Route::post('/study-buddy/posts', [StudyBuddyController::class, 'storePost'])
-    ->name('study-buddy.posts.store');
+    Route::post('/study-buddy/posts', [StudyBuddyController::class, 'storePost'])
+        ->name('study-buddy.posts.store');
 
-Route::put('/study-buddy/posts/{studyBuddyPost}', [StudyBuddyController::class, 'updatePost'])
-    ->name('study-buddy.posts.update');
+    Route::put('/study-buddy/posts/{studyBuddyPost}', [StudyBuddyController::class, 'updatePost'])
+        ->name('study-buddy.posts.update');
 
-Route::delete('/study-buddy/posts/{studyBuddyPost}', [StudyBuddyController::class, 'destroyPost'])
-    ->name('study-buddy.posts.destroy');
+    Route::delete('/study-buddy/posts/{studyBuddyPost}', [StudyBuddyController::class, 'destroyPost'])
+        ->name('study-buddy.posts.destroy');
 
-// Send a request for a particular approved post
-Route::post('/study-buddy/posts/{studyBuddyPost}/requests', [StudyBuddyController::class, 'sendRequest'])
-    ->name('study-buddy.requests.store');
+    Route::post('/study-buddy/posts/{studyBuddyPost}/requests', [StudyBuddyController::class, 'sendRequest'])
+        ->name('study-buddy.requests.store');
 
-// Manage incoming and outgoing requests
-Route::patch('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController::class, 'updateRequestStatus'])
-    ->name('study-buddy.requests.update');
+    Route::patch('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController::class, 'updateRequestStatus'])
+        ->name('study-buddy.requests.update');
 
-Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController::class, 'cancelRequest'])
-    ->name('study-buddy.requests.cancel');
+    Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController::class, 'cancelRequest'])
+        ->name('study-buddy.requests.cancel');
 
     // ===== Feedback and Rating (Tisha) =====
 
@@ -102,7 +103,6 @@ Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController
     Route::post('/feedback/{feedback}/report', [FeedbackReportController::class, 'store'])
         ->name('feedback.report');
 
-
     // ===== Blood Donation (Ayome) =====
 
     Route::get('blood/donors', [DonorController::class, 'index'])
@@ -113,7 +113,6 @@ Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController
 
     Route::post('blood/my-donor', [DonorController::class, 'save'])
         ->name('donors.save');
-
 
     // ===== Campus Marketplace (Ayome) =====
 
@@ -141,7 +140,6 @@ Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController
     Route::patch('marketplace/{listing}/sold', [ListingController::class, 'markSold'])
         ->name('listings.sold');
 
-
     // ===== Buyer-Seller Inbox (Member 1) =====
 
     Route::get('/inbox', [InboxController::class, 'index'])
@@ -155,7 +153,6 @@ Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController
 
     Route::post('/inbox/{conversation}/messages', [InboxController::class, 'send'])
         ->name('inbox.messages.send');
-
 
     // ===== Student Collaboration Hub (Member 2) =====
 
@@ -189,7 +186,6 @@ Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController
     Route::patch('/collaboration-invitations/{collaborationInvitation}/decline', [CollaborationInvitationController::class, 'decline'])
         ->name('collaboration.invitations.decline');
 
-
     // ===== Academic Resource and Help Hub (Member 2) =====
 
     Route::get('/resources', [StudyResourceController::class, 'index'])
@@ -209,7 +205,6 @@ Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController
 
     Route::patch('/resources/{studyResource}/toggle-hidden', [StudyResourceController::class, 'toggleHidden'])
         ->name('resources.toggle-hidden');
-
 
     // ===== Questions and Replies =====
 
@@ -234,7 +229,6 @@ Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController
     Route::patch('/replies/{reply}/toggle-hidden', [QuestionController::class, 'toggleReplyHidden'])
         ->name('replies.toggle-hidden');
 
-
     // ===== Content Reports =====
 
     Route::post('/content-reports', [ContentReportController::class, 'store'])
@@ -249,8 +243,8 @@ Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController
     Route::patch('/content-reports/{contentReport}/dismiss', [ContentReportController::class, 'dismiss'])
         ->name('content-reports.dismiss');
 
-
     // ===== Campus Food Delivery (Member 2) =====
+
     Route::get('/food', [FoodMenuController::class, 'index'])->name('food.index');
     Route::get('/food/sellers/{foodSeller}', [FoodMenuController::class, 'seller'])->name('food.sellers.show');
     Route::post('/food/cart', [FoodCartController::class, 'store'])->name('food.cart.store');
@@ -269,7 +263,7 @@ Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController
     Route::patch('/food/items/{foodItem}/toggle', [FoodKitchenController::class, 'toggleItem'])->name('food.items.toggle');
     Route::patch('/food/kitchen/orders/{foodOrder}', [FoodKitchenController::class, 'updateOrder'])->name('food.kitchen.orders.update');
 
-    // Suspending sellers and removing listings: admins only
+    // Admin food management
     Route::middleware('admin')->group(function () {
         Route::get('/food/admin', [FoodAdminController::class, 'index'])->name('food.admin');
         Route::patch('/food/admin/sellers/{foodSeller}/toggle', [FoodAdminController::class, 'toggleSeller'])->name('food.admin.sellers.toggle');
@@ -314,7 +308,6 @@ Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController
     Route::patch('/borrow-requests/{borrowRequest}/returned', [BorrowRequestController::class, 'markReturned'])
         ->name('borrow.requests.returned');
 
-
     // ===== Smart Campus Queue and Token Management (Member 2) =====
 
     Route::get('/queue', [QueueController::class, 'index'])
@@ -325,7 +318,6 @@ Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController
 
     Route::patch('/queue-tokens/{queueToken}/cancel', [QueueController::class, 'cancel'])
         ->name('queue.tokens.cancel');
-
 
     // ===== Admin-only Queue Management =====
 
@@ -356,7 +348,6 @@ Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController
             ->name('queue.tokens.no-show');
     });
 
-
     // ===== Campus Newsletter - Weekly (Member 5) =====
 
     Route::get('/newsletter', [NewsletterController::class, 'index'])
@@ -386,7 +377,6 @@ Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController
     Route::patch('/newsletter/admin/articles/{article}/status', [NewsletterController::class, 'updateSubmissionStatus'])
         ->name('newsletter.articles.status');
 
-
     // ===== Campus Memory Gallery (Member 5) =====
 
     Route::get('/gallery', [GalleryController::class, 'index'])
@@ -413,16 +403,49 @@ Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController
     Route::delete('/gallery/media/{item}', [GalleryController::class, 'destroyMedia'])
         ->name('gallery.media.destroy');
 
+    // ===== Lost & Found (Ayome) =====
+
+    Route::get('/lost-found', [LostFoundController::class, 'index'])
+        ->name('lost-found.index');
+
+    Route::get('/lost-found/mine', [LostFoundController::class, 'mine'])
+        ->name('lost-found.mine');
+
+    Route::get('/lost-found/create', [LostFoundController::class, 'create'])
+        ->name('lost-found.create');
+
+    Route::post('/lost-found', [LostFoundController::class, 'store'])
+        ->name('lost-found.store');
+
+    Route::get('/lost-found/{item}/edit', [LostFoundController::class, 'edit'])
+        ->name('lost-found.edit');
+
+    Route::put('/lost-found/{item}', [LostFoundController::class, 'update'])
+        ->name('lost-found.update');
+
+    Route::delete('/lost-found/{item}', [LostFoundController::class, 'destroy'])
+        ->name('lost-found.destroy');
+
+    Route::post('/lost-found/{item}/claim', [LostFoundController::class, 'submitClaim'])
+        ->name('lost-found.claim');
+
+    // Finder accepts or rejects claims
+    Route::patch('/lost-found/claims/{claim}/accept', [LostFoundController::class, 'acceptClaim'])
+        ->name('lost-found.claims.accept');
+
+    Route::patch('/lost-found/claims/{claim}/reject', [LostFoundController::class, 'rejectClaim'])
+        ->name('lost-found.claims.reject');
+
+    Route::patch('/lost-found/{item}/resolve', [LostFoundController::class, 'resolve'])
+        ->name('lost-found.resolve');
 
     // ===== Transport Schedule (Ajanta) =====
 
     Route::get('/transport', [TransportRouteController::class, 'index'])
         ->name('transport.index');
-
 });
 
-
-// ===== Admin Panel (Member 1) =====
+// ===== Admin Panel (Ayome) =====
 
 Route::middleware(['auth', 'admin'])
     ->prefix('admin')
@@ -450,6 +473,13 @@ Route::middleware(['auth', 'admin'])
 
         Route::patch('study-buddy-posts/{studyBuddyPost}/reject', [AdminController::class, 'rejectStudyBuddyPost'])
             ->name('study-buddy-posts.reject');
+
+        // Lost & Found report approval only
+        Route::patch('lost-found/{item}/approve', [AdminController::class, 'approveLostFoundItem'])
+            ->name('lost-found.approve');
+
+        Route::patch('lost-found/{item}/reject', [AdminController::class, 'rejectLostFoundItem'])
+            ->name('lost-found.reject');
     });
 
 require __DIR__.'/settings.php';

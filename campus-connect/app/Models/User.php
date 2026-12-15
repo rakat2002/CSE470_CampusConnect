@@ -42,6 +42,17 @@ class User extends Authenticatable
     {
         return $this->hasMany(Listing::class);
     }
+    // Lost & Found
+
+public function lostFoundItems(): HasMany
+{
+    return $this->hasMany(LostFoundItem::class);
+}
+
+public function lostFoundClaims(): HasMany
+{
+    return $this->hasMany(LostFoundClaim::class, 'claimant_id');
+}
 
     // Buyer-Seller Inbox
 

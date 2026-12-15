@@ -31,15 +31,31 @@ type PendingDonor = {
     user: Person;
 };
 
+type PendingLostFoundItem = {
+    id: number;
+    type: 'lost' | 'found';
+    title: string;
+    description: string;
+    category: string;
+    location: string;
+    event_date: string;
+    image_url: string | null;
+    user: Person;
+};
+
 type Props = {
     stats: {
         pendingListings: number;
         pendingDonors: number;
         liveListings: number;
         approvedDonors: number;
+        pendingStudyBuddyPosts: number;
+        pendingLostFoundItems: number;
     };
     listings: PendingListing[];
     donors: PendingDonor[];
+    studyBuddyPosts: any[];
+    lostFoundItems: PendingLostFoundItem[];
 };
 
 function StatCard({
@@ -63,6 +79,7 @@ export default function AdminDashboard({
     stats,
     listings,
     donors,
+    lostFoundItems,
 }: Props) {
     function approve(url: string) {
         router.patch(url, {}, { preserveScroll: true });
@@ -94,13 +111,13 @@ export default function AdminDashboard({
                     </h1>
 
                     <p className="text-sm text-muted-foreground">
-                        Review new marketplace listings and blood donor
-                        registrations.
+                        Review marketplace listings, blood donor
+                        registrations, and Lost & Found submissions.
                     </p>
                 </div>
 
                 {/* Dashboard statistics */}
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <StatCard
                         label="Listings waiting"
                         value={stats.pendingListings}
@@ -124,6 +141,12 @@ export default function AdminDashboard({
                         value={stats.approvedDonors}
                         tone="text-red-600"
                     />
+
+                    <StatCard
+                        label="Lost & Found reports waiting"
+                        value={stats.pendingLostFoundItems}
+                        tone="text-amber-600"
+                    />
                 </div>
 
                 {/* Pending marketplace listings */}
@@ -143,7 +166,6 @@ export default function AdminDashboard({
                                     key={l.id}
                                     className="overflow-hidden rounded-2xl border bg-card shadow-sm"
                                 >
-                                    {/* Product image */}
                                     {l.image_url ? (
                                         <img
                                             src={l.image_url}
@@ -159,7 +181,6 @@ export default function AdminDashboard({
                                         </div>
                                     )}
 
-                                    {/* Product information */}
                                     <div className="p-4">
                                         <div className="mb-1 flex items-start justify-between gap-2">
                                             <h3 className="font-semibold">
@@ -185,7 +206,6 @@ export default function AdminDashboard({
                                             {l.user.department})
                                         </p>
 
-                                        {/* Listing approval buttons */}
                                         <div className="flex gap-2">
                                             <Button
                                                 size="sm"
@@ -234,7 +254,6 @@ export default function AdminDashboard({
                                     key={d.id}
                                     className="flex items-start gap-4 rounded-2xl border bg-card p-4 shadow-sm"
                                 >
-                                    {/* Blood group */}
                                     <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-red-600 text-lg font-bold text-white">
                                         {d.blood_group}
                                     </div>
@@ -262,7 +281,6 @@ export default function AdminDashboard({
                                                 'not given'}
                                         </p>
 
-                                        {/* Donor approval buttons */}
                                         <div className="mt-3 flex gap-2">
                                             <Button
                                                 size="sm"
@@ -281,6 +299,103 @@ export default function AdminDashboard({
                                                 onClick={() =>
                                                     reject(
                                                         `/admin/donors/${d.id}/reject`,
+                                                    )
+                                                }
+                                            >
+                                                Reject
+                                            </Button>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
+
+                {/* Pending Lost & Found reports */}
+                <section>
+                    <h2 className="mb-3 text-lg font-semibold">
+                        🔎 Pending Lost & Found reports
+                    </h2>
+
+                    {lostFoundItems.length === 0 ? (
+                        <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
+                            No Lost & Found reports waiting 🎉
+                        </p>
+                    ) : (
+                        <div className="grid gap-4 lg:grid-cols-2">
+                            {lostFoundItems.map((item) => (
+                                <div
+                                    key={item.id}
+                                    className="overflow-hidden rounded-2xl border bg-card shadow-sm"
+                                >
+                                    {item.image_url ? (
+                                        <img
+                                            src={item.image_url}
+                                            alt={item.title}
+                                            className="h-48 w-full object-cover"
+                                        />
+                                    ) : (
+                                        <div className="flex h-32 items-center justify-center bg-muted text-sm text-muted-foreground">
+                                            No item image available
+                                        </div>
+                                    )}
+
+                                    <div className="p-4">
+                                        <div className="mb-2 flex items-center justify-between gap-2">
+                                            <h3 className="font-semibold">
+                                                {item.title}
+                                            </h3>
+
+                                            <span
+                                                className={`rounded-full px-3 py-1 text-xs font-medium ${
+                                                    item.type === 'lost'
+                                                        ? 'bg-red-100 text-red-700'
+                                                        : 'bg-blue-100 text-blue-700'
+                                                }`}
+                                            >
+                                                {item.type.toUpperCase()}
+                                            </span>
+                                        </div>
+
+                                        <p className="text-sm text-muted-foreground">
+                                            {item.category}
+                                        </p>
+
+                                        <p className="my-2 text-sm">
+                                            {item.description}
+                                        </p>
+
+                                        <div className="space-y-1 text-xs text-muted-foreground">
+                                            <p>📍 {item.location}</p>
+                                            <p>📅 {item.event_date}</p>
+                                            <p>
+                                                Submitted by: {item.user.name}
+                                            </p>
+                                            <p>
+                                                {item.user.student_id} ·{' '}
+                                                {item.user.department}
+                                            </p>
+                                        </div>
+
+                                        <div className="mt-4 flex gap-2">
+                                            <Button
+                                                size="sm"
+                                                onClick={() =>
+                                                    approve(
+                                                        `/admin/lost-found/${item.id}/approve`,
+                                                    )
+                                                }
+                                            >
+                                                Approve
+                                            </Button>
+
+                                            <Button
+                                                size="sm"
+                                                variant="destructive"
+                                                onClick={() =>
+                                                    reject(
+                                                        `/admin/lost-found/${item.id}/reject`,
                                                     )
                                                 }
                                             >

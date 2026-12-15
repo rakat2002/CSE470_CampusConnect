@@ -16,6 +16,17 @@ type Listing = {
     status: string;
 };
 
+type LostFoundItem = {
+    id: number;
+    title: string;
+    type: string;
+};
+
+type LostFoundClaim = {
+    id: number;
+    item: LostFoundItem;
+};
+
 type Message = {
     id: number;
     body: string;
@@ -29,7 +40,8 @@ type Message = {
 
 type Conversation = {
     id: number;
-    listing: Listing;
+    listing: Listing | null;
+    lost_found_claim: LostFoundClaim | null;
     buyer: Person;
     seller: Person;
     messages: Message[];
@@ -51,6 +63,14 @@ export default function ConversationShow({
             ? conversation.seller
             : conversation.buyer;
 
+    const isLostFound =
+        !conversation.listing && !!conversation.lost_found_claim;
+
+    const itemTitle =
+        conversation.listing?.name ??
+        conversation.lost_found_claim?.item?.title ??
+        'Conversation';
+
     function sendMessage(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
 
@@ -71,7 +91,6 @@ export default function ConversationShow({
             <Head title={`Chat with ${otherPerson.name}`} />
 
             <div className="mx-auto flex max-w-4xl flex-col gap-4 p-4 sm:p-6">
-
                 {/* Navigation */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <button
@@ -105,12 +124,24 @@ export default function ConversationShow({
 
                         <div className="text-right">
                             <p className="text-sm font-medium">
-                                {conversation.listing.name}
+                                {itemTitle}
                             </p>
 
-                            <p className="text-sm font-bold text-emerald-600">
-                                ৳{conversation.listing.price}
-                            </p>
+                            {conversation.listing ? (
+                                <p className="text-sm font-bold text-emerald-600">
+                                    ৳{conversation.listing.price}
+                                </p>
+                            ) : (
+                                <span className="text-xs font-medium text-primary">
+                                    Lost & Found
+                                </span>
+                            )}
+
+                            {isLostFound && (
+                                <p className="text-xs text-muted-foreground">
+                                    {conversation.lost_found_claim?.item?.type}
+                                </p>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -126,7 +157,9 @@ export default function ConversationShow({
                             </p>
 
                             <p className="mt-1 text-sm text-muted-foreground">
-                                Discuss the item and arrange a campus meeting.
+                                {isLostFound
+                                    ? 'Discuss the found item and verify ownership with each other.'
+                                    : 'Discuss the item and arrange a campus meeting.'}
                             </p>
                         </div>
                     ) : (
@@ -196,8 +229,9 @@ export default function ConversationShow({
                 </form>
 
                 <p className="text-center text-xs text-muted-foreground">
-                    Arrange a safe in-person meeting on campus. Payment is
-                    made directly between buyer and seller.
+                    {isLostFound
+                        ? 'Communicate with the other student to verify ownership and arrange a safe item handover.'
+                        : 'Arrange a safe in-person meeting on campus. Payment is made directly between buyer and seller.'}
                 </p>
             </div>
         </>

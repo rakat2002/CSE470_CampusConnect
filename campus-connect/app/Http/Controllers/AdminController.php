@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Donor;
 use App\Models\Listing;
 use App\Models\StudyBuddyPost;
+use App\Models\LostFoundItem;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,6 +16,7 @@ class AdminController extends Controller
     // Admin dashboard
     public function index(): Response
     {
+        // Pending Marketplace listings
         $listings = Listing::with('user:id,name,student_id,department')
             ->where('status', 'pending')
             ->oldest()
@@ -35,6 +37,21 @@ class AdminController extends Controller
             ->oldest()
             ->get();
 
+        // Pending Lost & Found reports
+        $lostFoundItems = LostFoundItem::with(
+            'user:id,name,student_id,department'
+        )
+            ->where('status', 'pending')
+            ->oldest()
+            ->get()
+            ->map(function ($item) {
+                $item->image_url = $item->image
+                    ? asset('storage/' . $item->image)
+                    : null;
+
+                return $item;
+            });
+
         return Inertia::render('admin/dashboard', [
             'stats' => [
                 'pendingListings' => Listing::where('status', 'pending')->count(),
@@ -42,6 +59,9 @@ class AdminController extends Controller
                 'liveListings' => Listing::where('status', 'available')->count(),
                 'approvedDonors' => Donor::where('approval_status', 'approved')->count(),
                 'pendingStudyBuddyPosts' => StudyBuddyPost::where('status', 'pending')->count(),
+
+                // Lost & Found statistics
+                'pendingLostFoundItems' => LostFoundItem::where('status', 'pending')->count(),
             ],
 
             'listings' => $listings,
@@ -52,6 +72,9 @@ class AdminController extends Controller
                 ->get(),
 
             'studyBuddyPosts' => $studyBuddyPosts,
+
+            // Lost & Found reports only
+            'lostFoundItems' => $lostFoundItems,
         ]);
     }
 
@@ -165,6 +188,38 @@ class AdminController extends Controller
         );
 
         $studyBuddyPost->update([
+            'status' => 'rejected',
+            'rejection_reason' => $data['reason'],
+        ]);
+
+        return back();
+    }
+
+    // Approve Lost & Found report
+    public function approveLostFoundItem(LostFoundItem $item): RedirectResponse
+    {
+        abort_unless($item->status === 'pending', 422);
+
+        $item->update([
+            'status' => 'approved',
+            'rejection_reason' => null,
+        ]);
+
+        return back();
+    }
+
+    // Reject Lost & Found report
+    public function rejectLostFoundItem(
+        Request $request,
+        LostFoundItem $item
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+
+        abort_unless($item->status === 'pending', 422);
+
+        $item->update([
             'status' => 'rejected',
             'rejection_reason' => $data['reason'],
         ]);
