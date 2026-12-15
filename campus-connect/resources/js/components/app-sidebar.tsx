@@ -1,4 +1,3 @@
-
 import { Link, usePage } from '@inertiajs/react';
 import {
     FileText,
@@ -16,6 +15,7 @@ import {
     ClipboardList,
     Star,
     GraduationCap,
+    CalendarDays,
 } from 'lucide-react';
 
 import AppLogo from '@/components/app-logo';
@@ -46,6 +46,11 @@ const mainNavItems: NavItem[] = [
         title: 'Faculty Directory',
         href: '/faculty',
         icon: GraduationCap,
+    },
+    {
+        title: 'Semester Information',
+        href: '/semester-calendar',
+        icon: CalendarDays,
     },
 
     // Blood Donation with submenu
@@ -92,10 +97,10 @@ const mainNavItems: NavItem[] = [
         icon: Users,
     },
     {
-    title: 'Study Buddy',
-    href: '/study-buddy',
-    icon: Users,
-},
+        title: 'Study Buddy',
+        href: '/study-buddy',
+        icon: Users,
+    },
     {
         title: 'Personal Study Planner',
         href: '/study-planner',
@@ -154,6 +159,11 @@ export function AppSidebar() {
         auth.user?.role === 'admin'
             ? [
                   ...mainNavItems,
+                  {
+                      title: 'Semester Calendar Management',
+                      href: '/admin/semester-calendars',
+                      icon: CalendarDays,
+                  },
                   {
                       title: 'Admin Panel',
                       href: '/admin',

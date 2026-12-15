@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\AcademicEventController;
+use App\Http\Controllers\AdminAcademicEventController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminFeedbackController;
+use App\Http\Controllers\AdminSemesterCalendarController;
 use App\Http\Controllers\BorrowItemController;
 use App\Http\Controllers\BorrowRequestController;
 use App\Http\Controllers\CollaborationInvitationController;
@@ -23,6 +26,7 @@ use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\QueueController;
 use App\Http\Controllers\QueueManageController;
 use App\Http\Controllers\QuestionController;
+use App\Http\Controllers\SemesterCalendarController;
 use App\Http\Controllers\StudyBuddyController;
 use App\Http\Controllers\StudyBuddyMessageController;
 use App\Http\Controllers\StudyPlannerController;
@@ -44,6 +48,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/study-planner/clear-completed', [StudyPlannerController::class, 'clearCompleted'])->name('study-planner.clear-completed');
     Route::put('/study-planner/{studyPlannerItem}', [StudyPlannerController::class, 'update'])->name('study-planner.update');
     Route::delete('/study-planner/{studyPlannerItem}', [StudyPlannerController::class, 'destroy'])->name('study-planner.destroy');
+
+    // Semester Information
+    Route::get('/semester-calendar', [SemesterCalendarController::class, 'index'])
+        ->name('semester-calendar.index');
+
+    // Academic Deadlines and Exam Schedules
+    Route::get('/academic-events', [AcademicEventController::class, 'index'])
+        ->name('academic-events.index');
 
     // Study Buddy Private Messaging
     Route::get('/study-buddy/chat/{connection}', [StudyBuddyMessageController::class, 'show'])->name('study-buddy.chat');
@@ -208,6 +220,32 @@ Route::middleware(['auth', 'admin'])
     ->group(function () {
 
         Route::get('/', [AdminController::class, 'index'])->name('dashboard');
+
+        // Semester Information Management
+        Route::get('semester-calendars', [AdminSemesterCalendarController::class, 'index'])
+            ->name('semester-calendars.index');
+
+        Route::post('semester-calendars', [AdminSemesterCalendarController::class, 'store'])
+            ->name('semester-calendars.store');
+
+        Route::put('semester-calendars/{semesterCalendar}', [AdminSemesterCalendarController::class, 'update'])
+            ->name('semester-calendars.update');
+
+        Route::patch('semester-calendars/{semesterCalendar}/publish', [AdminSemesterCalendarController::class, 'publish'])
+            ->name('semester-calendars.publish');
+
+        // Academic Events Management
+        Route::get('academic-events', [AdminAcademicEventController::class, 'index'])
+            ->name('academic-events.index');
+
+        Route::post('academic-events', [AdminAcademicEventController::class, 'store'])
+            ->name('academic-events.store');
+
+        Route::put('academic-events/{academicEvent}', [AdminAcademicEventController::class, 'update'])
+            ->name('academic-events.update');
+
+        Route::patch('academic-events/{academicEvent}/publish', [AdminAcademicEventController::class, 'publish'])
+            ->name('academic-events.publish');
 
         Route::patch('listings/{listing}/approve', [AdminController::class, 'approveListing'])->name('listings.approve');
         Route::patch('listings/{listing}/reject', [AdminController::class, 'rejectListing'])->name('listings.reject');
