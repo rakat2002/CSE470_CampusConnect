@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminFeedbackController;
 use App\Http\Controllers\BorrowItemController;
 use App\Http\Controllers\BorrowRequestController;
 use App\Http\Controllers\CollaborationInvitationController;
@@ -35,222 +36,92 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 
-    // ===== Faculty and Study Planner (Tisha) =====
-
-    Route::get('/faculty', [FacultyController::class, 'index'])
-        ->name('faculty.index');
-
-    Route::get('/study-planner', [StudyPlannerController::class, 'index'])
-        ->name('study-planner.index');
-
-    Route::post('/study-planner', [StudyPlannerController::class, 'store'])
-        ->name('study-planner.store');
-
-    Route::put('/study-planner/{studyPlannerItem}', [StudyPlannerController::class, 'update'])
-        ->name('study-planner.update');
-
-    Route::delete('/study-planner/{studyPlannerItem}', [StudyPlannerController::class, 'destroy'])
-        ->name('study-planner.destroy');
-
-// Study Buddy Private Messaging
-Route::get(
-    '/study-buddy/chat/{connection}',
-    [StudyBuddyMessageController::class, 'show']
-)->name('study-buddy.chat');
-
-Route::post(
-    '/study-buddy/chat/{connection}/messages',
-    [StudyBuddyMessageController::class, 'store']
-)->name('study-buddy.chat.messages.store');
-    // ===== Study Buddy Finder =====
-
-Route::get('/study-buddy', [StudyBuddyController::class, 'index'])
-    ->name('study-buddy.index');
-
-// Create, edit and delete posts
-Route::post('/study-buddy/posts', [StudyBuddyController::class, 'storePost'])
-    ->name('study-buddy.posts.store');
-
-Route::put('/study-buddy/posts/{studyBuddyPost}', [StudyBuddyController::class, 'updatePost'])
-    ->name('study-buddy.posts.update');
-
-Route::delete('/study-buddy/posts/{studyBuddyPost}', [StudyBuddyController::class, 'destroyPost'])
-    ->name('study-buddy.posts.destroy');
-
-// Send a request for a particular approved post
-Route::post('/study-buddy/posts/{studyBuddyPost}/requests', [StudyBuddyController::class, 'sendRequest'])
-    ->name('study-buddy.requests.store');
-
-// Manage incoming and outgoing requests
-Route::patch('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController::class, 'updateRequestStatus'])
-    ->name('study-buddy.requests.update');
-
-Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController::class, 'cancelRequest'])
-    ->name('study-buddy.requests.cancel');
-
-    // ===== Feedback and Rating (Tisha) =====
-
-    Route::get('/feedback', [FeedbackController::class, 'index'])
-        ->name('feedback.index');
-
-    Route::post('/feedback', [FeedbackController::class, 'store'])
-        ->name('feedback.store');
-
-    Route::delete('/feedback/{feedback}', [FeedbackController::class, 'destroy'])
-        ->name('feedback.destroy');
-
-    Route::post('/feedback/{feedback}/report', [FeedbackReportController::class, 'store'])
-        ->name('feedback.report');
-
-
-    // ===== Blood Donation (Ayome) =====
-
-    Route::get('blood/donors', [DonorController::class, 'index'])
-        ->name('donors.index');
-
-    Route::get('blood/my-donor', [DonorController::class, 'edit'])
-        ->name('donors.edit');
-
-    Route::post('blood/my-donor', [DonorController::class, 'save'])
-        ->name('donors.save');
-
-
-    // ===== Campus Marketplace (Ayome) =====
-
-    Route::get('marketplace', [ListingController::class, 'index'])
-        ->name('listings.index');
-
-    Route::get('marketplace/mine', [ListingController::class, 'mine'])
-        ->name('listings.mine');
-
-    Route::get('marketplace/create', [ListingController::class, 'create'])
-        ->name('listings.create');
-
-    Route::post('marketplace', [ListingController::class, 'store'])
-        ->name('listings.store');
-
-    Route::get('marketplace/{listing}/edit', [ListingController::class, 'edit'])
-        ->name('listings.edit');
-
-    Route::put('marketplace/{listing}', [ListingController::class, 'update'])
-        ->name('listings.update');
-
-    Route::delete('marketplace/{listing}', [ListingController::class, 'destroy'])
-        ->name('listings.destroy');
-
-    Route::patch('marketplace/{listing}/sold', [ListingController::class, 'markSold'])
-        ->name('listings.sold');
-
-
-    // ===== Buyer-Seller Inbox (Member 1) =====
-
-    Route::get('/inbox', [InboxController::class, 'index'])
-        ->name('inbox.index');
-
-    Route::get('/inbox/{conversation}', [InboxController::class, 'show'])
-        ->name('inbox.show');
-
-    Route::post('/marketplace/{listing}/conversations', [InboxController::class, 'start'])
-        ->name('inbox.start');
-
-    Route::post('/inbox/{conversation}/messages', [InboxController::class, 'send'])
-        ->name('inbox.messages.send');
-
-
-    // ===== Student Collaboration Hub (Member 2) =====
-
-    Route::get('/collaboration', [CollaborationPostController::class, 'index'])
-        ->name('collaboration.index');
-
-    Route::post('/collaboration', [CollaborationPostController::class, 'store'])
-        ->name('collaboration.store');
-
-    Route::patch('/collaboration/{collaborationPost}', [CollaborationPostController::class, 'update'])
-        ->name('collaboration.update');
-
-    Route::patch('/collaboration/{collaborationPost}/close', [CollaborationPostController::class, 'close'])
-        ->name('collaboration.close');
-
-    Route::post('/collaboration/{collaborationPost}/requests', [CollaborationPostController::class, 'sendRequest'])
-        ->name('collaboration.requests.store');
-
-    Route::patch('/collaboration-requests/{collaborationRequest}', [CollaborationPostController::class, 'updateRequestStatus'])
-        ->name('collaboration.requests.update');
-
-    Route::patch('/collaboration-requests/{collaborationRequest}/cancel', [CollaborationPostController::class, 'cancelRequest'])
-        ->name('collaboration.requests.cancel');
-
-    Route::post('/collaboration/{collaborationPost}/invitations', [CollaborationInvitationController::class, 'store'])
-        ->name('collaboration.invitations.store');
-
-    Route::patch('/collaboration-invitations/{collaborationInvitation}/accept', [CollaborationInvitationController::class, 'accept'])
-        ->name('collaboration.invitations.accept');
-
-    Route::patch('/collaboration-invitations/{collaborationInvitation}/decline', [CollaborationInvitationController::class, 'decline'])
-        ->name('collaboration.invitations.decline');
-
-
-    // ===== Academic Resource and Help Hub (Member 2) =====
-
-    Route::get('/resources', [StudyResourceController::class, 'index'])
-        ->name('resources.index');
-
-    Route::post('/resources', [StudyResourceController::class, 'store'])
-        ->name('resources.store');
-
-    Route::patch('/resources/{studyResource}', [StudyResourceController::class, 'update'])
-        ->name('resources.update');
-
-    Route::delete('/resources/{studyResource}', [StudyResourceController::class, 'destroy'])
-        ->name('resources.destroy');
-
-    Route::get('/resources/{studyResource}/download', [StudyResourceController::class, 'download'])
-        ->name('resources.download');
-
-    Route::patch('/resources/{studyResource}/toggle-hidden', [StudyResourceController::class, 'toggleHidden'])
-        ->name('resources.toggle-hidden');
-
-
-    // ===== Questions and Replies =====
-
-    Route::get('/questions', [QuestionController::class, 'index'])
-        ->name('questions.index');
-
-    Route::post('/questions', [QuestionController::class, 'store'])
-        ->name('questions.store');
-
-    Route::get('/questions/{question}', [QuestionController::class, 'show'])
-        ->name('questions.show');
-
-    Route::post('/questions/{question}/replies', [QuestionController::class, 'storeReply'])
-        ->name('questions.replies.store');
-
-    Route::patch('/questions/{question}/toggle-hidden', [QuestionController::class, 'toggleHidden'])
-        ->name('questions.toggle-hidden');
-
-    Route::patch('/replies/{reply}/accept', [QuestionController::class, 'acceptReply'])
-        ->name('replies.accept');
-
-    Route::patch('/replies/{reply}/toggle-hidden', [QuestionController::class, 'toggleReplyHidden'])
-        ->name('replies.toggle-hidden');
-
-
-    // ===== Content Reports =====
-
-    Route::post('/content-reports', [ContentReportController::class, 'store'])
-        ->name('content-reports.store');
-
-    Route::get('/content-reports', [ContentReportController::class, 'index'])
-        ->name('content-reports.index');
-
-    Route::patch('/content-reports/{contentReport}/hide', [ContentReportController::class, 'hide'])
-        ->name('content-reports.hide');
-
-    Route::patch('/content-reports/{contentReport}/dismiss', [ContentReportController::class, 'dismiss'])
-        ->name('content-reports.dismiss');
-
-
-    // ===== Campus Food Delivery (Member 2) =====
+    // Faculty and Study Planner
+    Route::get('/faculty', [FacultyController::class, 'index'])->name('faculty.index');
+
+    Route::get('/study-planner', [StudyPlannerController::class, 'index'])->name('study-planner.index');
+    Route::post('/study-planner', [StudyPlannerController::class, 'store'])->name('study-planner.store');
+    Route::delete('/study-planner/clear-completed', [StudyPlannerController::class, 'clearCompleted'])->name('study-planner.clear-completed');
+    Route::put('/study-planner/{studyPlannerItem}', [StudyPlannerController::class, 'update'])->name('study-planner.update');
+    Route::delete('/study-planner/{studyPlannerItem}', [StudyPlannerController::class, 'destroy'])->name('study-planner.destroy');
+
+    // Study Buddy Private Messaging
+    Route::get('/study-buddy/chat/{connection}', [StudyBuddyMessageController::class, 'show'])->name('study-buddy.chat');
+    Route::post('/study-buddy/chat/{connection}/messages', [StudyBuddyMessageController::class, 'store'])->name('study-buddy.chat.messages.store');
+
+    // Study Buddy Finder
+    Route::get('/study-buddy', [StudyBuddyController::class, 'index'])->name('study-buddy.index');
+    Route::post('/study-buddy/posts', [StudyBuddyController::class, 'storePost'])->name('study-buddy.posts.store');
+    Route::put('/study-buddy/posts/{studyBuddyPost}', [StudyBuddyController::class, 'updatePost'])->name('study-buddy.posts.update');
+    Route::delete('/study-buddy/posts/{studyBuddyPost}', [StudyBuddyController::class, 'destroyPost'])->name('study-buddy.posts.destroy');
+    Route::post('/study-buddy/posts/{studyBuddyPost}/requests', [StudyBuddyController::class, 'sendRequest'])->name('study-buddy.requests.store');
+    Route::patch('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController::class, 'updateRequestStatus'])->name('study-buddy.requests.update');
+    Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController::class, 'cancelRequest'])->name('study-buddy.requests.cancel');
+
+    // Feedback and Rating
+    Route::get('/feedback', [FeedbackController::class, 'index'])->name('feedback.index');
+    Route::post('/feedback', [FeedbackController::class, 'store'])->name('feedback.store');
+    Route::put('/feedback/{feedback}', [FeedbackController::class, 'update'])->name('feedback.update');
+    Route::delete('/feedback/{feedback}', [FeedbackController::class, 'destroy'])->name('feedback.destroy');
+    Route::post('/feedback/{feedback}/report', [FeedbackReportController::class, 'store'])->name('feedback.report');
+
+    // Blood Donation
+    Route::get('blood/donors', [DonorController::class, 'index'])->name('donors.index');
+    Route::get('blood/my-donor', [DonorController::class, 'edit'])->name('donors.edit');
+    Route::post('blood/my-donor', [DonorController::class, 'save'])->name('donors.save');
+
+    // Campus Marketplace
+    Route::get('marketplace', [ListingController::class, 'index'])->name('listings.index');
+    Route::get('marketplace/mine', [ListingController::class, 'mine'])->name('listings.mine');
+    Route::get('marketplace/create', [ListingController::class, 'create'])->name('listings.create');
+    Route::post('marketplace', [ListingController::class, 'store'])->name('listings.store');
+    Route::get('marketplace/{listing}/edit', [ListingController::class, 'edit'])->name('listings.edit');
+    Route::put('marketplace/{listing}', [ListingController::class, 'update'])->name('listings.update');
+    Route::delete('marketplace/{listing}', [ListingController::class, 'destroy'])->name('listings.destroy');
+    Route::patch('marketplace/{listing}/sold', [ListingController::class, 'markSold'])->name('listings.sold');
+
+    // Buyer-Seller Inbox
+    Route::get('/inbox', [InboxController::class, 'index'])->name('inbox.index');
+    Route::get('/inbox/{conversation}', [InboxController::class, 'show'])->name('inbox.show');
+    Route::post('/marketplace/{listing}/conversations', [InboxController::class, 'start'])->name('inbox.start');
+    Route::post('/inbox/{conversation}/messages', [InboxController::class, 'send'])->name('inbox.messages.send');
+
+    // Student Collaboration Hub
+    Route::get('/collaboration', [CollaborationPostController::class, 'index'])->name('collaboration.index');
+    Route::post('/collaboration', [CollaborationPostController::class, 'store'])->name('collaboration.store');
+    Route::patch('/collaboration/{collaborationPost}', [CollaborationPostController::class, 'update'])->name('collaboration.update');
+    Route::patch('/collaboration/{collaborationPost}/close', [CollaborationPostController::class, 'close'])->name('collaboration.close');
+    Route::post('/collaboration/{collaborationPost}/requests', [CollaborationPostController::class, 'sendRequest'])->name('collaboration.requests.store');
+    Route::patch('/collaboration-requests/{collaborationRequest}', [CollaborationPostController::class, 'updateRequestStatus'])->name('collaboration.requests.update');
+    Route::patch('/collaboration-requests/{collaborationRequest}/cancel', [CollaborationPostController::class, 'cancelRequest'])->name('collaboration.requests.cancel');
+    Route::post('/collaboration/{collaborationPost}/invitations', [CollaborationInvitationController::class, 'store'])->name('collaboration.invitations.store');
+    Route::patch('/collaboration-invitations/{collaborationInvitation}/accept', [CollaborationInvitationController::class, 'accept'])->name('collaboration.invitations.accept');
+    Route::patch('/collaboration-invitations/{collaborationInvitation}/decline', [CollaborationInvitationController::class, 'decline'])->name('collaboration.invitations.decline');
+
+    // Academic Resource and Help Hub
+    Route::get('/resources', [StudyResourceController::class, 'index'])->name('resources.index');
+    Route::post('/resources', [StudyResourceController::class, 'store'])->name('resources.store');
+    Route::patch('/resources/{studyResource}', [StudyResourceController::class, 'update'])->name('resources.update');
+    Route::delete('/resources/{studyResource}', [StudyResourceController::class, 'destroy'])->name('resources.destroy');
+    Route::get('/resources/{studyResource}/download', [StudyResourceController::class, 'download'])->name('resources.download');
+    Route::patch('/resources/{studyResource}/toggle-hidden', [StudyResourceController::class, 'toggleHidden'])->name('resources.toggle-hidden');
+
+    // Questions and Replies
+    Route::get('/questions', [QuestionController::class, 'index'])->name('questions.index');
+    Route::post('/questions', [QuestionController::class, 'store'])->name('questions.store');
+    Route::get('/questions/{question}', [QuestionController::class, 'show'])->name('questions.show');
+    Route::post('/questions/{question}/replies', [QuestionController::class, 'storeReply'])->name('questions.replies.store');
+    Route::patch('/questions/{question}/toggle-hidden', [QuestionController::class, 'toggleHidden'])->name('questions.toggle-hidden');
+    Route::patch('/replies/{reply}/accept', [QuestionController::class, 'acceptReply'])->name('replies.accept');
+    Route::patch('/replies/{reply}/toggle-hidden', [QuestionController::class, 'toggleReplyHidden'])->name('replies.toggle-hidden');
+
+    // Content Reports
+    Route::post('/content-reports', [ContentReportController::class, 'store'])->name('content-reports.store');
+    Route::get('/content-reports', [ContentReportController::class, 'index'])->name('content-reports.index');
+    Route::patch('/content-reports/{contentReport}/hide', [ContentReportController::class, 'hide'])->name('content-reports.hide');
+    Route::patch('/content-reports/{contentReport}/dismiss', [ContentReportController::class, 'dismiss'])->name('content-reports.dismiss');
+
+    // Campus Food Delivery
     Route::get('/food', [FoodMenuController::class, 'index'])->name('food.index');
     Route::get('/food/sellers/{foodSeller}', [FoodMenuController::class, 'seller'])->name('food.sellers.show');
     Route::post('/food/cart', [FoodCartController::class, 'store'])->name('food.cart.store');
@@ -269,187 +140,94 @@ Route::delete('/study-buddy/requests/{studyBuddyRequest}', [StudyBuddyController
     Route::patch('/food/items/{foodItem}/toggle', [FoodKitchenController::class, 'toggleItem'])->name('food.items.toggle');
     Route::patch('/food/kitchen/orders/{foodOrder}', [FoodKitchenController::class, 'updateOrder'])->name('food.kitchen.orders.update');
 
-    // Suspending sellers and removing listings: admins only
     Route::middleware('admin')->group(function () {
         Route::get('/food/admin', [FoodAdminController::class, 'index'])->name('food.admin');
         Route::patch('/food/admin/sellers/{foodSeller}/toggle', [FoodAdminController::class, 'toggleSeller'])->name('food.admin.sellers.toggle');
         Route::patch('/food/admin/items/{foodItem}/toggle', [FoodAdminController::class, 'toggleItem'])->name('food.admin.items.toggle');
     });
 
-    // ===== Smart Campus Borrowing Hub (Member 2) =====
+    // Smart Campus Borrowing Hub
+    Route::get('/borrow', [BorrowItemController::class, 'index'])->name('borrow.index');
+    Route::get('/borrow/my', [BorrowRequestController::class, 'mine'])->name('borrow.my');
+    Route::get('/borrow/desk', [BorrowRequestController::class, 'desk'])->name('borrow.desk');
+    Route::post('/borrow/items', [BorrowItemController::class, 'store'])->name('borrow.items.store');
+    Route::patch('/borrow/items/{borrowItem}', [BorrowItemController::class, 'update'])->name('borrow.items.update');
+    Route::delete('/borrow/items/{borrowItem}', [BorrowItemController::class, 'destroy'])->name('borrow.items.destroy');
+    Route::post('/borrow/items/{borrowItem}/requests', [BorrowRequestController::class, 'store'])->name('borrow.requests.store');
+    Route::patch('/borrow-requests/{borrowRequest}/cancel', [BorrowRequestController::class, 'cancel'])->name('borrow.requests.cancel');
+    Route::patch('/borrow-requests/{borrowRequest}/approve', [BorrowRequestController::class, 'approve'])->name('borrow.requests.approve');
+    Route::patch('/borrow-requests/{borrowRequest}/reject', [BorrowRequestController::class, 'reject'])->name('borrow.requests.reject');
+    Route::patch('/borrow-requests/{borrowRequest}/borrowed', [BorrowRequestController::class, 'markBorrowed'])->name('borrow.requests.borrowed');
+    Route::patch('/borrow-requests/{borrowRequest}/returned', [BorrowRequestController::class, 'markReturned'])->name('borrow.requests.returned');
 
-    Route::get('/borrow', [BorrowItemController::class, 'index'])
-        ->name('borrow.index');
-
-    Route::get('/borrow/my', [BorrowRequestController::class, 'mine'])
-        ->name('borrow.my');
-
-    Route::get('/borrow/desk', [BorrowRequestController::class, 'desk'])
-        ->name('borrow.desk');
-
-    Route::post('/borrow/items', [BorrowItemController::class, 'store'])
-        ->name('borrow.items.store');
-
-    Route::patch('/borrow/items/{borrowItem}', [BorrowItemController::class, 'update'])
-        ->name('borrow.items.update');
-
-    Route::delete('/borrow/items/{borrowItem}', [BorrowItemController::class, 'destroy'])
-        ->name('borrow.items.destroy');
-
-    Route::post('/borrow/items/{borrowItem}/requests', [BorrowRequestController::class, 'store'])
-        ->name('borrow.requests.store');
-
-    Route::patch('/borrow-requests/{borrowRequest}/cancel', [BorrowRequestController::class, 'cancel'])
-        ->name('borrow.requests.cancel');
-
-    Route::patch('/borrow-requests/{borrowRequest}/approve', [BorrowRequestController::class, 'approve'])
-        ->name('borrow.requests.approve');
-
-    Route::patch('/borrow-requests/{borrowRequest}/reject', [BorrowRequestController::class, 'reject'])
-        ->name('borrow.requests.reject');
-
-    Route::patch('/borrow-requests/{borrowRequest}/borrowed', [BorrowRequestController::class, 'markBorrowed'])
-        ->name('borrow.requests.borrowed');
-
-    Route::patch('/borrow-requests/{borrowRequest}/returned', [BorrowRequestController::class, 'markReturned'])
-        ->name('borrow.requests.returned');
-
-
-    // ===== Smart Campus Queue and Token Management (Member 2) =====
-
-    Route::get('/queue', [QueueController::class, 'index'])
-        ->name('queue.index');
-
-    Route::post('/queue/services/{queueService}/tokens', [QueueController::class, 'store'])
-        ->name('queue.tokens.store');
-
-    Route::patch('/queue-tokens/{queueToken}/cancel', [QueueController::class, 'cancel'])
-        ->name('queue.tokens.cancel');
-
-
-    // ===== Admin-only Queue Management =====
+    // Smart Campus Queue and Token Management
+    Route::get('/queue', [QueueController::class, 'index'])->name('queue.index');
+    Route::post('/queue/services/{queueService}/tokens', [QueueController::class, 'store'])->name('queue.tokens.store');
+    Route::patch('/queue-tokens/{queueToken}/cancel', [QueueController::class, 'cancel'])->name('queue.tokens.cancel');
 
     Route::middleware('admin')->group(function () {
-
-        Route::get('/queue/manage', [QueueManageController::class, 'index'])
-            ->name('queue.manage');
-
-        Route::post('/queue/services', [QueueManageController::class, 'store'])
-            ->name('queue.services.store');
-
-        Route::patch('/queue/services/{queueService}', [QueueManageController::class, 'update'])
-            ->name('queue.services.update');
-
-        Route::delete('/queue/services/{queueService}', [QueueManageController::class, 'destroy'])
-            ->name('queue.services.destroy');
-
-        Route::patch('/queue/services/{queueService}/toggle', [QueueManageController::class, 'toggle'])
-            ->name('queue.services.toggle');
-
-        Route::post('/queue/services/{queueService}/call-next', [QueueManageController::class, 'callNext'])
-            ->name('queue.services.call-next');
-
-        Route::patch('/queue-tokens/{queueToken}/served', [QueueManageController::class, 'served'])
-            ->name('queue.tokens.served');
-
-        Route::patch('/queue-tokens/{queueToken}/no-show', [QueueManageController::class, 'noShow'])
-            ->name('queue.tokens.no-show');
+        Route::get('/queue/manage', [QueueManageController::class, 'index'])->name('queue.manage');
+        Route::post('/queue/services', [QueueManageController::class, 'store'])->name('queue.services.store');
+        Route::patch('/queue/services/{queueService}', [QueueManageController::class, 'update'])->name('queue.services.update');
+        Route::delete('/queue/services/{queueService}', [QueueManageController::class, 'destroy'])->name('queue.services.destroy');
+        Route::patch('/queue/services/{queueService}/toggle', [QueueManageController::class, 'toggle'])->name('queue.services.toggle');
+        Route::post('/queue/services/{queueService}/call-next', [QueueManageController::class, 'callNext'])->name('queue.services.call-next');
+        Route::patch('/queue-tokens/{queueToken}/served', [QueueManageController::class, 'served'])->name('queue.tokens.served');
+        Route::patch('/queue-tokens/{queueToken}/no-show', [QueueManageController::class, 'noShow'])->name('queue.tokens.no-show');
     });
 
+    // Campus Newsletter
+    Route::get('/newsletter', [NewsletterController::class, 'index'])->name('newsletter.index');
+    Route::get('/newsletter/submit', [NewsletterController::class, 'createSubmission'])->name('newsletter.submit');
+    Route::post('/newsletter/submit', [NewsletterController::class, 'storeSubmission'])->name('newsletter.submit.store');
+    Route::get('/newsletter/article/{article}', [NewsletterController::class, 'show'])->name('newsletter.show');
+    Route::post('/newsletter/article/{article}/bookmark', [NewsletterController::class, 'toggleBookmark'])->name('newsletter.bookmark');
+    Route::get('/newsletter/admin', [NewsletterController::class, 'adminIndex'])->name('newsletter.admin');
+    Route::post('/newsletter/admin/editions', [NewsletterController::class, 'storeEdition'])->name('newsletter.editions.store');
+    Route::patch('/newsletter/admin/editions/{edition}/publish', [NewsletterController::class, 'publishEdition'])->name('newsletter.editions.publish');
+    Route::patch('/newsletter/admin/articles/{article}/status', [NewsletterController::class, 'updateSubmissionStatus'])->name('newsletter.articles.status');
 
-    // ===== Campus Newsletter - Weekly (Member 5) =====
+    // Campus Memory Gallery
+    Route::get('/gallery', [GalleryController::class, 'index'])->name('gallery.index');
+    Route::post('/gallery/albums', [GalleryController::class, 'storeAlbum'])->name('gallery.albums.store');
+    Route::get('/gallery/albums/{album}', [GalleryController::class, 'showAlbum'])->name('gallery.album.show');
+    Route::post('/gallery/media', [GalleryController::class, 'storeMedia'])->name('gallery.media.store');
+    Route::post('/gallery/media/{item}/like', [GalleryController::class, 'toggleLike'])->name('gallery.media.like');
+    Route::post('/gallery/media/{item}/comments', [GalleryController::class, 'storeComment'])->name('gallery.comments.store');
+    Route::delete('/gallery/comments/{comment}', [GalleryController::class, 'destroyComment'])->name('gallery.comments.destroy');
+    Route::delete('/gallery/media/{item}', [GalleryController::class, 'destroyMedia'])->name('gallery.media.destroy');
 
-    Route::get('/newsletter', [NewsletterController::class, 'index'])
-        ->name('newsletter.index');
-
-    Route::get('/newsletter/submit', [NewsletterController::class, 'createSubmission'])
-        ->name('newsletter.submit');
-
-    Route::post('/newsletter/submit', [NewsletterController::class, 'storeSubmission'])
-        ->name('newsletter.submit.store');
-
-    Route::get('/newsletter/article/{article}', [NewsletterController::class, 'show'])
-        ->name('newsletter.show');
-
-    Route::post('/newsletter/article/{article}/bookmark', [NewsletterController::class, 'toggleBookmark'])
-        ->name('newsletter.bookmark');
-
-    Route::get('/newsletter/admin', [NewsletterController::class, 'adminIndex'])
-        ->name('newsletter.admin');
-
-    Route::post('/newsletter/admin/editions', [NewsletterController::class, 'storeEdition'])
-        ->name('newsletter.editions.store');
-
-    Route::patch('/newsletter/admin/editions/{edition}/publish', [NewsletterController::class, 'publishEdition'])
-        ->name('newsletter.editions.publish');
-
-    Route::patch('/newsletter/admin/articles/{article}/status', [NewsletterController::class, 'updateSubmissionStatus'])
-        ->name('newsletter.articles.status');
-
-
-    // ===== Campus Memory Gallery (Member 5) =====
-
-    Route::get('/gallery', [GalleryController::class, 'index'])
-        ->name('gallery.index');
-
-    Route::post('/gallery/albums', [GalleryController::class, 'storeAlbum'])
-        ->name('gallery.albums.store');
-
-    Route::get('/gallery/albums/{album}', [GalleryController::class, 'showAlbum'])
-        ->name('gallery.album.show');
-
-    Route::post('/gallery/media', [GalleryController::class, 'storeMedia'])
-        ->name('gallery.media.store');
-
-    Route::post('/gallery/media/{item}/like', [GalleryController::class, 'toggleLike'])
-        ->name('gallery.media.like');
-
-    Route::post('/gallery/media/{item}/comments', [GalleryController::class, 'storeComment'])
-        ->name('gallery.comments.store');
-
-    Route::delete('/gallery/comments/{comment}', [GalleryController::class, 'destroyComment'])
-        ->name('gallery.comments.destroy');
-
-    Route::delete('/gallery/media/{item}', [GalleryController::class, 'destroyMedia'])
-        ->name('gallery.media.destroy');
-
-
-    // ===== Transport Schedule (Ajanta) =====
-
-    Route::get('/transport', [TransportRouteController::class, 'index'])
-        ->name('transport.index');
-
+    // Transport Schedule
+    Route::get('/transport', [TransportRouteController::class, 'index'])->name('transport.index');
 });
 
-
-// ===== Admin Panel (Member 1) =====
-
+// Admin Panel
 Route::middleware(['auth', 'admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
 
-        Route::get('/', [AdminController::class, 'index'])
-            ->name('dashboard');
+        Route::get('/', [AdminController::class, 'index'])->name('dashboard');
 
-        Route::patch('listings/{listing}/approve', [AdminController::class, 'approveListing'])
-            ->name('listings.approve');
+        Route::patch('listings/{listing}/approve', [AdminController::class, 'approveListing'])->name('listings.approve');
+        Route::patch('listings/{listing}/reject', [AdminController::class, 'rejectListing'])->name('listings.reject');
 
-        Route::patch('listings/{listing}/reject', [AdminController::class, 'rejectListing'])
-            ->name('listings.reject');
+        Route::patch('donors/{donor}/approve', [AdminController::class, 'approveDonor'])->name('donors.approve');
+        Route::patch('donors/{donor}/reject', [AdminController::class, 'rejectDonor'])->name('donors.reject');
 
-        Route::patch('donors/{donor}/approve', [AdminController::class, 'approveDonor'])
-            ->name('donors.approve');
+        Route::patch('study-buddy-posts/{studyBuddyPost}/approve', [AdminController::class, 'approveStudyBuddyPost'])->name('study-buddy-posts.approve');
+        Route::patch('study-buddy-posts/{studyBuddyPost}/reject', [AdminController::class, 'rejectStudyBuddyPost'])->name('study-buddy-posts.reject');
 
-        Route::patch('donors/{donor}/reject', [AdminController::class, 'rejectDonor'])
-            ->name('donors.reject');
+        // Feedback Moderation
+        Route::patch('feedback/{feedback}/hide', [AdminController::class, 'hideFeedback'])->name('feedback.hide');
+        Route::delete('feedback/{feedback}', [AdminController::class, 'deleteFeedback'])->name('feedback.delete');
 
-        // Study Buddy post approval
-        Route::patch('study-buddy-posts/{studyBuddyPost}/approve', [AdminController::class, 'approveStudyBuddyPost'])
-            ->name('study-buddy-posts.approve');
+        // Feedback Category and Target Management
+        Route::post('feedback/categories', [AdminFeedbackController::class, 'storeCategory'])->name('feedback.categories.store');
+        Route::delete('feedback/categories/{feedbackCategory}', [AdminFeedbackController::class, 'deleteCategory'])->name('feedback.categories.delete');
 
-        Route::patch('study-buddy-posts/{studyBuddyPost}/reject', [AdminController::class, 'rejectStudyBuddyPost'])
-            ->name('study-buddy-posts.reject');
+        Route::post('feedback/targets', [AdminFeedbackController::class, 'storeTarget'])->name('feedback.targets.store');
+        Route::delete('feedback/targets/{feedbackTarget}', [AdminFeedbackController::class, 'deleteTarget'])->name('feedback.targets.delete');
     });
 
 require __DIR__.'/settings.php';

@@ -65,4 +65,14 @@ class StudyPlannerController extends Controller
 
         return redirect()->route('study-planner.index');
     }
+
+    public function clearCompleted()
+    {
+        StudyPlannerItem::where('user_id', Auth::id())
+            ->where('type', 'task')
+            ->where('is_completed', true)
+            ->delete();
+
+        return redirect()->route('study-planner.index');
+    }
 }

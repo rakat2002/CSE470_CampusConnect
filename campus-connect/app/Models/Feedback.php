@@ -12,9 +12,11 @@ class Feedback extends Model
     protected $fillable = [
         'user_id',
         'category',
+        'target',
         'rating',
         'comment',
         'is_anonymous',
+        'status',
     ];
 
     protected $casts = [

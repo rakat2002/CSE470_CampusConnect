@@ -5,14 +5,18 @@ namespace App\Http\Controllers;
 use App\Models\Donor;
 use App\Models\Listing;
 use App\Models\StudyBuddyPost;
+use App\Models\Feedback;
+use App\Models\FeedbackReport;
+use App\Models\FeedbackCategory;
+use App\Models\FeedbackTarget;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Illuminate\Support\Facades\DB;
 
 class AdminController extends Controller
 {
-    // Admin dashboard
     public function index(): Response
     {
         $listings = Listing::with('user:id,name,student_id,department')
@@ -27,12 +31,39 @@ class AdminController extends Controller
                 return $listing;
             });
 
-        // Pending Study Buddy posts
         $studyBuddyPosts = StudyBuddyPost::with(
             'user:id,name,student_id,department'
         )
             ->where('status', 'pending')
             ->oldest()
+            ->get();
+
+        $reportedFeedback = FeedbackReport::with([
+            'feedback.user:id,name',
+            'user:id,name',
+        ])
+            ->whereHas('feedback', function ($query) {
+                $query->where('status', 'visible');
+            })
+            ->latest()
+            ->get();
+
+        $visibleFeedback = Feedback::where('status', 'visible');
+
+        $feedbackTrends = Feedback::where('status', 'visible')
+            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month")
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw('ROUND(AVG(rating), 1) as average_rating')
+            ->groupBy('month')
+            ->orderBy('month')
+            ->get();
+
+        $categoryRatings = Feedback::where('status', 'visible')
+            ->select('category')
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw('ROUND(AVG(rating), 1) as average_rating')
+            ->groupBy('category')
+            ->orderBy('category')
             ->get();
 
         return Inertia::render('admin/dashboard', [
@@ -42,6 +73,8 @@ class AdminController extends Controller
                 'liveListings' => Listing::where('status', 'available')->count(),
                 'approvedDonors' => Donor::where('approval_status', 'approved')->count(),
                 'pendingStudyBuddyPosts' => StudyBuddyPost::where('status', 'pending')->count(),
+                'reportedFeedback' => $reportedFeedback->count(),
+                'averageRating' => round($visibleFeedback->avg('rating') ?? 0, 1),
             ],
 
             'listings' => $listings,
@@ -52,39 +85,37 @@ class AdminController extends Controller
                 ->get(),
 
             'studyBuddyPosts' => $studyBuddyPosts,
+
+            'reportedFeedback' => $reportedFeedback,
+
+            'feedbackCategories' => FeedbackCategory::with('targets')
+                ->orderBy('name')
+                ->get(),
+
+            'feedbackTargets' => FeedbackTarget::orderBy('category')
+                ->orderBy('name')
+                ->get(),
+
+            'feedbackTrends' => $feedbackTrends,
+
+            'categoryRatings' => $categoryRatings,
         ]);
     }
 
-    // Approve marketplace listing
     public function approveListing(Listing $listing): RedirectResponse
     {
-        abort_unless(
-            $listing->status === 'pending',
-            422,
-            'Only pending listings can be approved.'
-        );
-
-        $listing->update([
-            'status' => 'available',
-            'rejection_reason' => null,
-        ]);
-
+        abort_unless($listing->status === 'pending', 422);
+        $listing->update(['status' => 'available', 'rejection_reason' => null]);
         return back();
     }
 
-    // Reject marketplace listing
     public function rejectListing(Request $request, Listing $listing): RedirectResponse
     {
         $data = $request->validate([
             'reason' => ['required', 'string', 'max:255'],
         ]);
 
-        abort_unless(
-            $listing->status === 'pending',
-            422,
-            'Only pending listings can be rejected.'
-        );
-
+        abort_unless($listing->status === 'pending', 422);
         $listing->update([
             'status' => 'rejected',
             'rejection_reason' => $data['reason'],
@@ -93,15 +124,9 @@ class AdminController extends Controller
         return back();
     }
 
-    // Approve blood donor
     public function approveDonor(Donor $donor): RedirectResponse
     {
-        abort_unless(
-            $donor->approval_status === 'pending',
-            422,
-            'Only pending donors can be approved.'
-        );
-
+        abort_unless($donor->approval_status === 'pending', 422);
         $donor->update([
             'approval_status' => 'approved',
             'rejection_reason' => null,
@@ -110,19 +135,13 @@ class AdminController extends Controller
         return back();
     }
 
-    // Reject blood donor
     public function rejectDonor(Request $request, Donor $donor): RedirectResponse
     {
         $data = $request->validate([
             'reason' => ['required', 'string', 'max:255'],
         ]);
 
-        abort_unless(
-            $donor->approval_status === 'pending',
-            422,
-            'Only pending donors can be rejected.'
-        );
-
+        abort_unless($donor->approval_status === 'pending', 422);
         $donor->update([
             'approval_status' => 'rejected',
             'rejection_reason' => $data['reason'],
@@ -131,16 +150,9 @@ class AdminController extends Controller
         return back();
     }
 
-    // Approve Study Buddy post
-    public function approveStudyBuddyPost(
-        StudyBuddyPost $studyBuddyPost
-    ): RedirectResponse {
-        abort_unless(
-            $studyBuddyPost->status === 'pending',
-            422,
-            'Only pending Study Buddy posts can be approved.'
-        );
-
+    public function approveStudyBuddyPost(StudyBuddyPost $studyBuddyPost): RedirectResponse
+    {
+        abort_unless($studyBuddyPost->status === 'pending', 422);
         $studyBuddyPost->update([
             'status' => 'approved',
             'rejection_reason' => null,
@@ -149,26 +161,30 @@ class AdminController extends Controller
         return back();
     }
 
-    // Reject Study Buddy post
-    public function rejectStudyBuddyPost(
-        Request $request,
-        StudyBuddyPost $studyBuddyPost
-    ): RedirectResponse {
+    public function rejectStudyBuddyPost(Request $request, StudyBuddyPost $studyBuddyPost): RedirectResponse
+    {
         $data = $request->validate([
             'reason' => ['required', 'string', 'max:255'],
         ]);
 
-        abort_unless(
-            $studyBuddyPost->status === 'pending',
-            422,
-            'Only pending Study Buddy posts can be rejected.'
-        );
-
+        abort_unless($studyBuddyPost->status === 'pending', 422);
         $studyBuddyPost->update([
             'status' => 'rejected',
             'rejection_reason' => $data['reason'],
         ]);
 
+        return back();
+    }
+
+    public function hideFeedback(Feedback $feedback): RedirectResponse
+    {
+        $feedback->update(['status' => 'hidden']);
+        return back();
+    }
+
+    public function deleteFeedback(Feedback $feedback): RedirectResponse
+    {
+        $feedback->delete();
         return back();
     }
 }

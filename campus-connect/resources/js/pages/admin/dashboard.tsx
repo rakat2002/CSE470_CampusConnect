@@ -1,4 +1,6 @@
 
+
+
 import { Head, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 
@@ -31,15 +33,62 @@ type PendingDonor = {
     user: Person;
 };
 
+type ReportedFeedback = {
+    id: number;
+    reason: string;
+    details: string | null;
+    user: { id: number; name: string };
+    feedback: {
+        id: number;
+        category: string;
+        target: string;
+        rating: number;
+        comment: string;
+        is_anonymous: boolean;
+        user: { id: number; name: string };
+    };
+};
+
+type FeedbackTarget = {
+    id: number;
+    category: string;
+    name: string;
+};
+
+type FeedbackCategory = {
+    id: number;
+    name: string;
+    targets: FeedbackTarget[];
+};
+
+type FeedbackTrend = {
+    month: string;
+    total: number;
+    average_rating: number;
+};
+
+type CategoryRating = {
+    category: string;
+    total: number;
+    average_rating: number;
+};
+
 type Props = {
-    stats: {
+    stats?: {
         pendingListings: number;
         pendingDonors: number;
         liveListings: number;
         approvedDonors: number;
+        reportedFeedback: number;
+        averageRating: number;
     };
-    listings: PendingListing[];
-    donors: PendingDonor[];
+    listings?: PendingListing[];
+    donors?: PendingDonor[];
+    reportedFeedback?: ReportedFeedback[];
+    feedbackCategories?: FeedbackCategory[];
+    feedbackTargets?: FeedbackTarget[];
+    feedbackTrends?: FeedbackTrend[];
+    categoryRatings?: CategoryRating[];
 };
 
 function StatCard({
@@ -48,7 +97,7 @@ function StatCard({
     tone,
 }: {
     label: string;
-    value: number;
+    value: number | string;
     tone: string;
 }) {
     return (
@@ -61,17 +110,29 @@ function StatCard({
 
 export default function AdminDashboard({
     stats,
-    listings,
-    donors,
+    listings = [],
+    donors = [],
+    reportedFeedback = [],
+    feedbackCategories = [],
+    feedbackTargets = [],
+    feedbackTrends = [],
+    categoryRatings = [],
 }: Props) {
+    const dashboardStats = stats ?? {
+        pendingListings: 0,
+        pendingDonors: 0,
+        liveListings: 0,
+        approvedDonors: 0,
+        reportedFeedback: 0,
+        averageRating: 0,
+    };
+
     function approve(url: string) {
         router.patch(url, {}, { preserveScroll: true });
     }
 
     function reject(url: string) {
-        const reason = prompt(
-            'Reason for rejection (the student will see this):',
-        );
+        const reason = prompt('Reason for rejection (the student will see this):');
 
         if (reason && reason.trim()) {
             router.patch(
@@ -82,133 +143,109 @@ export default function AdminDashboard({
         }
     }
 
+    function hideFeedback(feedbackId: number) {
+        if (confirm('Are you sure you want to hide this feedback?')) {
+            router.patch(
+                `/admin/feedback/${feedbackId}/hide`,
+                {},
+                { preserveScroll: true },
+            );
+        }
+    }
+
+    function deleteFeedback(feedbackId: number) {
+        if (confirm('Are you sure you want to permanently delete this feedback?')) {
+            router.delete(`/admin/feedback/${feedbackId}`, {
+                preserveScroll: true,
+            });
+        }
+    }
+
+    function addCategory() {
+        const name = prompt('Enter the new feedback category name:');
+
+        if (name && name.trim()) {
+            router.post(
+                '/admin/feedback/categories',
+                { name: name.trim() },
+                { preserveScroll: true },
+            );
+        }
+    }
+
+    function deleteCategory(categoryId: number) {
+        if (confirm('Delete this category and its targets?')) {
+            router.delete(`/admin/feedback/categories/${categoryId}`, {
+                preserveScroll: true,
+            });
+        }
+    }
+
+    function addTarget(category: string) {
+        const name = prompt(`Enter a target for ${category}:`);
+
+        if (name && name.trim()) {
+            router.post(
+                '/admin/feedback/targets',
+                { category, name: name.trim() },
+                { preserveScroll: true },
+            );
+        }
+    }
+
+    function deleteTarget(targetId: number) {
+        if (confirm('Delete this feedback target?')) {
+            router.delete(`/admin/feedback/targets/${targetId}`, {
+                preserveScroll: true,
+            });
+        }
+    }
+
     return (
         <>
             <Head title="Admin Panel" />
 
             <div className="space-y-8 p-4">
-                {/* Dashboard heading */}
                 <div>
-                    <h1 className="text-2xl font-semibold">
-                        🛡️ Admin Panel
-                    </h1>
-
+                    <h1 className="text-2xl font-semibold">🛡️ Admin Panel</h1>
                     <p className="text-sm text-muted-foreground">
-                        Review new marketplace listings and blood donor
-                        registrations.
+                        Review marketplace listings, blood donor registrations, and reported feedback.
                     </p>
                 </div>
 
-                {/* Dashboard statistics */}
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <StatCard
-                        label="Listings waiting"
-                        value={stats.pendingListings}
-                        tone="text-amber-600"
-                    />
-
-                    <StatCard
-                        label="Donors waiting"
-                        value={stats.pendingDonors}
-                        tone="text-amber-600"
-                    />
-
-                    <StatCard
-                        label="Live listings"
-                        value={stats.liveListings}
-                        tone="text-emerald-600"
-                    />
-
-                    <StatCard
-                        label="Approved donors"
-                        value={stats.approvedDonors}
-                        tone="text-red-600"
-                    />
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <StatCard label="Listings waiting" value={dashboardStats.pendingListings} tone="text-amber-600" />
+                    <StatCard label="Donors waiting" value={dashboardStats.pendingDonors} tone="text-amber-600" />
+                    <StatCard label="Live listings" value={dashboardStats.liveListings} tone="text-emerald-600" />
+                    <StatCard label="Approved donors" value={dashboardStats.approvedDonors} tone="text-red-600" />
+                    <StatCard label="Reported feedback" value={dashboardStats.reportedFeedback} tone="text-orange-600" />
+                    <StatCard label="Average Rating" value={`${dashboardStats.averageRating.toFixed(1)} / 5 ⭐`} tone="text-yellow-600" />
                 </div>
 
-                {/* Pending marketplace listings */}
                 <section>
-                    <h2 className="mb-3 text-lg font-semibold">
-                        🛒 Pending marketplace listings
-                    </h2>
-
+                    <h2 className="mb-3 text-lg font-semibold">🛒 Pending marketplace listings</h2>
                     {listings.length === 0 ? (
-                        <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
-                            Nothing to review 🎉
-                        </p>
+                        <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">Nothing to review 🎉</p>
                     ) : (
                         <div className="grid gap-4 lg:grid-cols-2">
                             {listings.map((l) => (
-                                <div
-                                    key={l.id}
-                                    className="overflow-hidden rounded-2xl border bg-card shadow-sm"
-                                >
-                                    {/* Product image */}
+                                <div key={l.id} className="overflow-hidden rounded-2xl border bg-card shadow-sm">
                                     {l.image_url ? (
-                                        <img
-                                            src={l.image_url}
-                                            alt={l.name}
-                                            className="h-52 w-full object-cover"
-                                            onError={(e) => {
-                                                e.currentTarget.style.display = 'none';
-                                            }}
-                                        />
+                                        <img src={l.image_url} alt={l.name} className="h-52 w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                                     ) : (
-                                        <div className="flex h-52 w-full items-center justify-center bg-muted text-sm text-muted-foreground">
-                                            No product image available
-                                        </div>
+                                        <div className="flex h-52 w-full items-center justify-center bg-muted text-sm text-muted-foreground">No product image available</div>
                                     )}
-
-                                    {/* Product information */}
                                     <div className="p-4">
                                         <div className="mb-1 flex items-start justify-between gap-2">
-                                            <h3 className="font-semibold">
-                                                {l.name}
-                                            </h3>
-
-                                            <span className="shrink-0 font-bold text-emerald-600">
-                                                ৳{l.price}
-                                            </span>
+                                            <h3 className="font-semibold">{l.name}</h3>
+                                            <span className="shrink-0 font-bold text-emerald-600">৳{l.price}</span>
                                         </div>
-
-                                        <p className="mb-2 text-xs text-muted-foreground">
-                                            {l.category} · {l.condition}
-                                        </p>
-
-                                        <p className="mb-3 text-sm">
-                                            {l.description}
-                                        </p>
-
-                                        <p className="mb-4 text-xs text-muted-foreground">
-                                            By {l.user.name} (
-                                            {l.user.student_id},{' '}
-                                            {l.user.department})
-                                        </p>
-
-                                        {/* Listing approval buttons */}
+                                        <p className="mb-2 text-xs text-muted-foreground">{l.category} · {l.condition}</p>
+                                        <p className="mb-3 text-sm">{l.description}</p>
+                                        <p className="mb-4 text-xs text-muted-foreground">By {l.user.name} ({l.user.student_id}, {l.user.department})</p>
                                         <div className="flex gap-2">
-                                            <Button
-                                                size="sm"
-                                                onClick={() =>
-                                                    approve(
-                                                        `/admin/listings/${l.id}/approve`,
-                                                    )
-                                                }
-                                            >
-                                                Approve
-                                            </Button>
-
-                                            <Button
-                                                size="sm"
-                                                variant="destructive"
-                                                onClick={() =>
-                                                    reject(
-                                                        `/admin/listings/${l.id}/reject`,
-                                                    )
-                                                }
-                                            >
-                                                Reject
-                                            </Button>
+                                            <Button size="sm" onClick={() => approve(`/admin/listings/${l.id}/approve`)}>Approve</Button>
+                                            <Button size="sm" variant="destructive" onClick={() => reject(`/admin/listings/${l.id}/reject`)}>Reject</Button>
                                         </div>
                                     </div>
                                 </div>
@@ -217,76 +254,138 @@ export default function AdminDashboard({
                     )}
                 </section>
 
-                {/* Pending blood donors */}
                 <section>
-                    <h2 className="mb-3 text-lg font-semibold">
-                        🩸 Pending blood donors
-                    </h2>
-
+                    <h2 className="mb-3 text-lg font-semibold">🩸 Pending blood donors</h2>
                     {donors.length === 0 ? (
-                        <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
-                            Nothing to review 🎉
-                        </p>
+                        <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">Nothing to review 🎉</p>
                     ) : (
                         <div className="grid gap-4 lg:grid-cols-2">
                             {donors.map((d) => (
-                                <div
-                                    key={d.id}
-                                    className="flex items-start gap-4 rounded-2xl border bg-card p-4 shadow-sm"
-                                >
-                                    {/* Blood group */}
-                                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-red-600 text-lg font-bold text-white">
-                                        {d.blood_group}
+                                <div key={d.id} className="flex items-start gap-4 rounded-2xl border bg-card p-4 shadow-sm">
+                                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-red-600 text-lg font-bold text-white">{d.blood_group}</div>
+                                    <div className="flex-1">
+                                        <h3 className="font-semibold">{d.user.name}</h3>
+                                        <p className="text-xs text-muted-foreground">{d.user.student_id} · {d.user.department}</p>
+                                        <p className="mt-1 text-sm">📍 {d.area} · 📞 {d.phone}</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {d.is_available ? 'Available' : 'Unavailable'} · Last donation: {d.last_donation_date ?? 'not given'}
+                                        </p>
+                                        <div className="mt-3 flex gap-2">
+                                            <Button size="sm" onClick={() => approve(`/admin/donors/${d.id}/approve`)}>Approve</Button>
+                                            <Button size="sm" variant="destructive" onClick={() => reject(`/admin/donors/${d.id}/reject`)}>Reject</Button>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
+
+                <section>
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-lg font-semibold">⚙️ Feedback Categories & Targets</h2>
+                        <Button size="sm" onClick={addCategory}>Add Category</Button>
+                    </div>
+
+                    {feedbackCategories.length === 0 ? (
+                        <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">No categories available.</p>
+                    ) : (
+                        <div className="grid gap-4 lg:grid-cols-2">
+                            {feedbackCategories.map((category) => (
+                                <div key={category.id} className="rounded-2xl border bg-card p-5 shadow-sm">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <h3 className="font-semibold">{category.name}</h3>
+                                        <div className="flex gap-2">
+                                            <Button size="sm" variant="outline" onClick={() => addTarget(category.name)}>Add Target</Button>
+                                            <Button size="sm" variant="destructive" onClick={() => deleteCategory(category.id)}>Delete Category</Button>
+                                        </div>
                                     </div>
 
-                                    <div className="flex-1">
-                                        <h3 className="font-semibold">
-                                            {d.user.name}
-                                        </h3>
+                                    <div className="mt-4 space-y-2">
+                                        {category.targets.length === 0 ? (
+                                            <p className="text-sm text-muted-foreground">No targets added yet.</p>
+                                        ) : (
+                                            category.targets.map((target) => (
+                                                <div key={target.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted p-3">
+                                                    <span className="text-sm">{target.name}</span>
+                                                    <Button size="sm" variant="ghost" onClick={() => deleteTarget(target.id)}>Delete</Button>
+                                                </div>
+                                            ))
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
 
-                                        <p className="text-xs text-muted-foreground">
-                                            {d.user.student_id} ·{' '}
-                                            {d.user.department}
-                                        </p>
+                <section>
+                    <h2 className="mb-3 text-lg font-semibold">📊 Feedback Rating Trends</h2>
 
-                                        <p className="mt-1 text-sm">
-                                            📍 {d.area} · 📞 {d.phone}
-                                        </p>
-
-                                        <p className="text-xs text-muted-foreground">
-                                            {d.is_available
-                                                ? 'Available'
-                                                : 'Unavailable'}{' '}
-                                            · Last donation:{' '}
-                                            {d.last_donation_date ??
-                                                'not given'}
-                                        </p>
-
-                                        {/* Donor approval buttons */}
-                                        <div className="mt-3 flex gap-2">
-                                            <Button
-                                                size="sm"
-                                                onClick={() =>
-                                                    approve(
-                                                        `/admin/donors/${d.id}/approve`,
-                                                    )
-                                                }
-                                            >
-                                                Approve
-                                            </Button>
-
-                                            <Button
-                                                size="sm"
-                                                variant="destructive"
-                                                onClick={() =>
-                                                    reject(
-                                                        `/admin/donors/${d.id}/reject`,
-                                                    )
-                                                }
-                                            >
-                                                Reject
-                                            </Button>
+                    <div className="grid gap-4 lg:grid-cols-2">
+                        <div className="rounded-2xl border bg-card p-5">
+                            <h3 className="mb-3 font-semibold">Ratings by Category</h3>
+                            {categoryRatings.length === 0 ? (
+                                <p className="text-sm text-muted-foreground">No feedback data available yet.</p>
+                            ) : (
+                                <div className="space-y-3">
+                                    {categoryRatings.map((item) => (
+                                        <div key={item.category} className="border-b pb-3 last:border-0">
+                                            <div className="flex justify-between gap-2 text-sm">
+                                                <strong>{item.category}</strong>
+                                                <span>{Number(item.average_rating).toFixed(1)} / 5 ⭐</span>
+                                            </div>
+                                            <p className="text-xs text-muted-foreground">{item.total} feedback entries</p>
                                         </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="rounded-2xl border bg-card p-5">
+                            <h3 className="mb-3 font-semibold">Monthly Feedback Trends</h3>
+                            {feedbackTrends.length === 0 ? (
+                                <p className="text-sm text-muted-foreground">No monthly feedback data available yet.</p>
+                            ) : (
+                                <div className="space-y-3">
+                                    {feedbackTrends.map((item) => (
+                                        <div key={item.month} className="border-b pb-3 last:border-0">
+                                            <div className="flex justify-between gap-2 text-sm">
+                                                <strong>{item.month}</strong>
+                                                <span>{Number(item.average_rating).toFixed(1)} / 5 ⭐</span>
+                                            </div>
+                                            <p className="text-xs text-muted-foreground">{item.total} feedback entries</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </section>
+
+                <section>
+                    <h2 className="mb-3 text-lg font-semibold">🚩 Reported Feedback</h2>
+                    {reportedFeedback.length === 0 ? (
+                        <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">No reported feedback to review 🎉</p>
+                    ) : (
+                        <div className="grid gap-4 lg:grid-cols-2">
+                            {reportedFeedback.map((report) => (
+                                <div key={report.id} className="rounded-2xl border bg-card p-5 shadow-sm">
+                                    <div className="mb-3 flex items-center justify-between gap-2">
+                                        <h3 className="font-semibold">{report.feedback.category} · {report.feedback.target}</h3>
+                                        <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-medium text-orange-700">Reported</span>
+                                    </div>
+                                    <p className="mb-2 text-sm"><strong>Rating:</strong> {report.feedback.rating}/5 ⭐</p>
+                                    <p className="mb-3 text-sm"><strong>Comment:</strong> {report.feedback.comment}</p>
+                                    <div className="space-y-1 border-t pt-3 text-xs text-muted-foreground">
+                                        <p><strong>Feedback author:</strong> {report.feedback.is_anonymous ? `Anonymous (Admin view: ${report.feedback.user.name})` : report.feedback.user.name}</p>
+                                        <p><strong>Reported by:</strong> {report.user.name}</p>
+                                        <p><strong>Report reason:</strong> {report.reason}</p>
+                                        {report.details && <p><strong>Details:</strong> {report.details}</p>}
+                                    </div>
+                                    <div className="mt-4 flex flex-wrap gap-2">
+                                        <Button size="sm" variant="secondary" onClick={() => hideFeedback(report.feedback.id)}>Hide Feedback</Button>
+                                        <Button size="sm" variant="destructive" onClick={() => deleteFeedback(report.feedback.id)}>Delete Feedback</Button>
                                     </div>
                                 </div>
                             ))}

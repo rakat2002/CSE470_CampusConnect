@@ -45,16 +45,16 @@ type PendingStudyBuddyPost = {
 };
 
 type Props = {
-    stats: {
+    stats?: {
         pendingListings: number;
         pendingDonors: number;
         liveListings: number;
         approvedDonors: number;
         pendingStudyBuddyPosts: number;
     };
-    listings: PendingListing[];
-    donors: PendingDonor[];
-    studyBuddyPosts: PendingStudyBuddyPost[];
+    listings?: PendingListing[];
+    donors?: PendingDonor[];
+    studyBuddyPosts?: PendingStudyBuddyPost[];
 };
 
 function StatCard({
@@ -76,10 +76,18 @@ function StatCard({
 
 export default function AdminDashboard({
     stats,
-    listings,
-    donors,
-    studyBuddyPosts,
+    listings = [],
+    donors = [],
+    studyBuddyPosts = [],
 }: Props) {
+    const dashboardStats = stats ?? {
+        pendingListings: 0,
+        pendingDonors: 0,
+        liveListings: 0,
+        approvedDonors: 0,
+        pendingStudyBuddyPosts: 0,
+    };
+
     function approve(url: string) {
         router.patch(url, {}, { preserveScroll: true });
     }
@@ -119,31 +127,31 @@ export default function AdminDashboard({
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <StatCard
                         label="Listings waiting"
-                        value={stats.pendingListings}
+                        value={dashboardStats.pendingListings}
                         tone="text-amber-600"
                     />
 
                     <StatCard
                         label="Donors waiting"
-                        value={stats.pendingDonors}
+                        value={dashboardStats.pendingDonors}
                         tone="text-amber-600"
                     />
 
                     <StatCard
                         label="Study Buddy posts waiting"
-                        value={stats.pendingStudyBuddyPosts}
+                        value={dashboardStats.pendingStudyBuddyPosts}
                         tone="text-blue-600"
                     />
 
                     <StatCard
                         label="Live listings"
-                        value={stats.liveListings}
+                        value={dashboardStats.liveListings}
                         tone="text-emerald-600"
                     />
 
                     <StatCard
                         label="Approved donors"
-                        value={stats.approvedDonors}
+                        value={dashboardStats.approvedDonors}
                         tone="text-red-600"
                     />
                 </div>
