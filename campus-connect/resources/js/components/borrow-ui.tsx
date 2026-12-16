@@ -55,7 +55,7 @@ const statusStyle: Record<BorrowStatus, { label: string; className: string }> = 
     borrowed: { label: 'Borrowed', className: 'bg-brand text-brand-foreground' },
     overdue: { label: 'Overdue', className: 'bg-destructive text-white' },
     returned: { label: 'Returned', className: 'bg-gold text-gold-foreground' },
-    rejected: { label: 'Rejected', className: 'bg-muted text-muted-foreground' },
+    rejected: { label: 'Rejected', className: 'bg-destructive text-white' },
     cancelled: { label: 'Cancelled', className: 'bg-muted text-muted-foreground' },
 };
 

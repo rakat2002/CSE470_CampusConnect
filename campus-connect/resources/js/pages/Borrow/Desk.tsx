@@ -34,6 +34,7 @@ interface DeskRequest {
     borrower_student_id: string;
     borrower_department: string;
     borrower_contact: { email: string; phone: string | null } | null;
+    is_own_request: boolean;
 }
 
 interface Props {
@@ -41,6 +42,7 @@ interface Props {
     requests: DeskRequest[];
     categories: string[];
     maxDaysLimit: number;
+    minUniversityDays: number;
     isAdmin: boolean;
 }
 
@@ -82,6 +84,10 @@ function RequestRow({ request }: { request: DeskRequest }) {
                 </p>
             )}
 
+            {/* Admins are also students: their own request goes to another admin */}
+            {request.is_own_request ? (
+                <p className="mt-3 text-sm text-muted-foreground">This is your own request. Another admin must handle it.</p>
+            ) : (
             <div className="mt-3 flex flex-wrap items-center gap-2">
                 {request.status === 'requested' && (
                     <>
@@ -94,7 +100,7 @@ function RequestRow({ request }: { request: DeskRequest }) {
                         >
                             Approve
                         </Button>
-                        <Button size="sm" variant="outline" onClick={() => act('reject', { note })}>
+                        <Button size="sm" variant="destructive" onClick={() => act('reject', { note })}>
                             Reject
                         </Button>
                         {request.item_available < 1 && <span className="text-xs text-muted-foreground">No units left to approve</span>}
@@ -111,6 +117,7 @@ function RequestRow({ request }: { request: DeskRequest }) {
                     </Button>
                 )}
             </div>
+            )}
         </article>
     );
 }
@@ -136,7 +143,7 @@ function Section({ title, requests, empty }: { title: string; requests: DeskRequ
     );
 }
 
-export default function BorrowDesk({ items, requests, categories, maxDaysLimit, isAdmin }: Props) {
+export default function BorrowDesk({ items, requests, categories, maxDaysLimit, minUniversityDays, isAdmin }: Props) {
     // null = no form, 'new' = add form, a number = editing that item
     const [formFor, setFormFor] = useState<'new' | number | null>(null);
 
@@ -159,7 +166,7 @@ export default function BorrowDesk({ items, requests, categories, maxDaysLimit, 
 
                 <p className="text-sm text-muted-foreground">
                     {isAdmin
-                        ? 'You approve requests for university items. Students approve requests for their own items.'
+                        ? 'You approve requests for university items and for anything you lend yourself. Your own requests go to another admin.'
                         : 'Requests for the items you lend appear here. You approve them, then mark them picked up and returned.'}
                 </p>
 
@@ -181,17 +188,17 @@ export default function BorrowDesk({ items, requests, categories, maxDaysLimit, 
                 {/* ===== Items ===== */}
                 <section>
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-lg font-semibold">{isAdmin ? 'University items' : 'Your items'}</h2>
+                        <h2 className="text-lg font-semibold">{isAdmin ? 'University items and your items' : 'Your items'}</h2>
                         {formFor !== 'new' && (
                             <Button onClick={() => setFormFor('new')} className="bg-brand text-brand-foreground hover:bg-brand/90">
-                                <Plus /> {isAdmin ? 'Add university item' : 'Lend an item'}
+                                <Plus /> {isAdmin ? 'Add an item' : 'Lend an item'}
                             </Button>
                         )}
                     </div>
 
                     {formFor === 'new' && (
                         <div className="mb-4">
-                            <BorrowItemForm categories={categories} maxDaysLimit={maxDaysLimit} withQuantity={isAdmin} onDone={() => setFormFor(null)} />
+                            <BorrowItemForm categories={categories} maxDaysLimit={maxDaysLimit} minUniversityDays={minUniversityDays} withQuantity={false} canChooseOwner={isAdmin} onDone={() => setFormFor(null)} />
                         </div>
                     )}
 
@@ -205,7 +212,7 @@ export default function BorrowDesk({ items, requests, categories, maxDaysLimit, 
                                         <BorrowItemForm
                                             item={item}
                                             categories={categories}
-                                            maxDaysLimit={maxDaysLimit}
+                                            maxDaysLimit={maxDaysLimit} minUniversityDays={minUniversityDays}
                                             withQuantity={item.owner_type === 'university'}
                                             onDone={() => setFormFor(null)}
                                         />

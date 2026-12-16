@@ -31,9 +31,9 @@ class BorrowItemController extends Controller
             ->orderBy('name')
             ->get()
             ->map(function (BorrowItem $item) use ($user, $myOpen) {
-                $isMine = (int) $item->user_id === (int) $user->id;
+                // Admins are also students: they may borrow university items, but never their own item
+                $isMine = $item->isOwnedBy($user);
                 $myStatus = $myOpen[$item->id] ?? null;
-                $isApprover = $item->isManagedBy($user);
 
                 return [
                     'id' => $item->id,
@@ -48,9 +48,9 @@ class BorrowItemController extends Controller
                     'available_quantity' => $item->available_quantity,
                     'max_borrow_days' => $item->max_borrow_days,
                     'is_mine' => $isMine,
-                    'can_manage' => $isApprover,
+                    'can_manage' => $item->isManagedBy($user),
                     'my_status' => $myStatus,
-                    'can_request' => ! $isApprover && ! $myStatus && $item->available_quantity > 0,
+                    'can_request' => ! $isMine && ! $myStatus && $item->available_quantity > 0,
                 ];
             });
 
@@ -59,23 +59,25 @@ class BorrowItemController extends Controller
             'filters' => $filters,
             'categories' => BorrowItem::CATEGORIES,
             'maxDaysLimit' => BorrowItem::MAX_BORROW_DAYS_LIMIT,
+            'minUniversityDays' => BorrowItem::MIN_UNIVERSITY_DAYS,
             'today' => BorrowRequest::today(),
-            'isAdmin' => $user->role === 'admin',
+            'isAdmin' => $user->isAdmin(),
         ]);
     }
 
-    // Admins list university items (many units). Students list their own item (always one unit).
+    // Admins list university items (many units), or their own item like any student.
+    // Students list their own item (always one unit).
     public function store(Request $request)
     {
         $user = $request->user();
-        $isAdmin = $user->role === 'admin';
-        $validated = $this->validateItem($request, $isAdmin);
+        $isUniversity = $user->isAdmin() && $request->input('owner_type', 'university') === 'university';
+        $validated = $this->validateItem($request, $isUniversity);
 
-        $quantity = $isAdmin ? (int) $validated['total_quantity'] : 1;
+        $quantity = $isUniversity ? (int) $validated['total_quantity'] : 1;
 
         BorrowItem::create([
             'user_id' => $user->id,
-            'owner_type' => $isAdmin ? 'university' : 'student',
+            'owner_type' => $isUniversity ? 'university' : 'student',
             'name' => $validated['name'],
             'category' => $validated['category'],
             'description' => $validated['description'] ?? null,
@@ -152,10 +154,12 @@ class BorrowItemController extends Controller
             'category' => ['required', Rule::in(BorrowItem::CATEGORIES)],
             'description' => 'nullable|string|max:1000',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
-            'max_borrow_days' => 'required|integer|min:1|max:'.BorrowItem::MAX_BORROW_DAYS_LIMIT,
+            // University items: at least a week. Student items: the owner decides (1 day or more).
+            'max_borrow_days' => 'required|integer|min:'.($withQuantity ? BorrowItem::MIN_UNIVERSITY_DAYS : 1).'|max:'.BorrowItem::MAX_BORROW_DAYS_LIMIT,
             'total_quantity' => ($withQuantity ? 'required' : 'nullable').'|integer|min:1|max:100',
         ], [
             'image.max' => 'The image must be 2 MB or smaller.',
+            'max_borrow_days.min' => $withQuantity ? 'University items must allow at least '.BorrowItem::MIN_UNIVERSITY_DAYS.' days.' : 'Allow at least 1 day.',
         ]);
     }
 }

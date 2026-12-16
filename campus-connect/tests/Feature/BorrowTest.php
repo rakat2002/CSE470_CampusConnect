@@ -136,3 +136,17 @@ test('an item cannot be removed while it is borrowed', function () {
 
     expect(BorrowItem::find($this->calculator->id))->not->toBeNull();
 });
+test('an admin can borrow a university item but another admin must approve it', function () {
+    $request = borrowRequestFor($this->admin, $this->calculator);
+
+    expect($request?->status)->toBe('requested');
+
+    $this->actingAs($this->admin)
+        ->patch(route('borrow.requests.approve', $request))
+        ->assertSessionHasErrors('borrow');
+
+    $otherAdmin = User::factory()->create(['role' => 'admin']);
+    $this->actingAs($otherAdmin)->patch(route('borrow.requests.approve', $request));
+
+    expect($request->fresh()->status)->toBe('approved');
+});

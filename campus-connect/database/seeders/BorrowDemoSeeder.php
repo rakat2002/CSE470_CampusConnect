@@ -27,13 +27,13 @@ class BorrowDemoSeeder extends Seeder
         }
 
         $items = [
-            ['Scientific Calculator (Casio fx-991EX)', 'Calculators', 'For exams and lab work. Return with the cover.', 5, 3, 'calculator'],
-            ['Power Bank 10,000 mAh', 'Chargers & Power Banks', 'USB-C and USB-A output. Fully charged at pickup.', 4, 2, 'power-bank'],
-            ['Laptop Charger (USB-C 65 W)', 'Chargers & Power Banks', 'Works with most USB-C laptops.', 3, 1, 'laptop-charger'],
-            ['HDMI to USB-C Adapter', 'Cables & Adapters', 'For presentations in classrooms.', 6, 2, 'hdmi-adapter'],
-            ['Umbrella', 'Umbrellas & Raincoats', 'Large campus umbrella for the monsoon.', 10, 2, 'umbrella'],
-            ['Digital Multimeter', 'Lab Equipment', 'For EEE and physics lab practice.', 2, 5, 'multimeter'],
-            ['Football', 'Sports Equipment', 'Size 5. Collect from the sports desk.', 3, 1, 'football'],
+            ['Scientific Calculator (Casio fx-991EX)', 'Calculators', 'For exams and lab work. Return with the cover.', 5, 7, 'calculator'],
+            ['Power Bank 10,000 mAh', 'Chargers & Power Banks', 'USB-C and USB-A output. Fully charged at pickup.', 4, 7, 'power-bank'],
+            ['Laptop Charger (USB-C 65 W)', 'Chargers & Power Banks', 'Works with most USB-C laptops.', 3, 7, 'laptop-charger'],
+            ['HDMI to USB-C Adapter', 'Cables & Adapters', 'For presentations in classrooms.', 6, 7, 'hdmi-adapter'],
+            ['Umbrella', 'Umbrellas & Raincoats', 'Large campus umbrella for the monsoon.', 10, 7 , 'umbrella'],
+            ['Digital Multimeter', 'Lab Equipment', 'For EEE and physics lab practice.', 2, 7 , 'multimeter'],
+            ['Football', 'Sports Equipment', 'Size 5. Collect from the sports desk.', 3, 7, 'football'],
         ];
 
         foreach ($items as [$name, $category, $description, $quantity, $days, $photo]) {
@@ -45,6 +45,11 @@ class BorrowDemoSeeder extends Seeder
                 'available_quantity' => $quantity,
                 'max_borrow_days' => $days,
             ]);
+
+            // Demo items made before the one-week rule get at least a week
+            if ($item->max_borrow_days < BorrowItem::MIN_UNIVERSITY_DAYS) {
+                $item->update(['max_borrow_days' => $days]);
+            }
 
             // Attach the demo photo only if the item has none yet (an admin's own upload is kept)
             if (! $item->image_path && ($path = $this->storePhoto($photo))) {
