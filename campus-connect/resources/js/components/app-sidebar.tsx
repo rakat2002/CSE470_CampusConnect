@@ -1,4 +1,5 @@
 
+
 import { Link, usePage } from '@inertiajs/react';
 import {
     FileText,
@@ -17,6 +18,7 @@ import {
     Star,
     GraduationCap,
     CalendarDays,
+    DoorOpen,
 } from 'lucide-react';
 
 import AppLogo from '@/components/app-logo';
@@ -160,6 +162,10 @@ export function AppSidebar() {
                           title: 'Semester & Academic Calendar Management',
                           href: '/admin/semester-calendars',
                       },
+                      {
+                          title: 'Classroom & Routine Management',
+                          href: '/admin/classroom-routines',
+                      },
                   ],
               },
               {
@@ -174,6 +180,11 @@ export function AppSidebar() {
                   title: 'Semester & Academic Calendar',
                   href: '/semester-calendar',
                   icon: CalendarDays,
+              },
+              {
+                  title: 'Find a Free Classroom',
+                  href: '/classrooms',
+                  icon: DoorOpen,
               },
           ];
 
