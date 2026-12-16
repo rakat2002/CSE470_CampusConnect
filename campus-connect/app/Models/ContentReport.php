@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ContentReport extends Model
 {
-    // What students can report in the Resource and Help Hub, Gallery, Newsletter and Food Delivery
+    // What students can report in the Resource and Help Hub, Collaboration Hub, Gallery, Newsletter and Food Delivery
     public const TYPES = [
         'resource' => StudyResource::class,
         'question' => Question::class,
@@ -15,6 +15,7 @@ class ContentReport extends Model
         'newsletter_article' => NewsletterArticle::class,
         'food_seller' => FoodSeller::class,
         'food_item' => FoodItem::class,
+        'collaboration_post' => CollaborationPost::class,
     ];
 
     protected $fillable = [

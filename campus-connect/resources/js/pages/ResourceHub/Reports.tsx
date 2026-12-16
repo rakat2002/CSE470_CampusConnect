@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ResourceHubNav } from '@/components/resource-hub-nav';
+import { PageError, ResourceHubNav } from '@/components/resource-hub-nav';
 import { Button } from '@/components/ui/button';
 
 interface Report {
@@ -7,8 +7,9 @@ interface Report {
     reason: string;
     reported_by: string | null;
     created_at: string;
-    type: 'resource' | 'question' | 'reply' | 'gallery_item' | 'newsletter_article' | 'food_seller' | 'food_item' | false;
+    type: 'resource' | 'question' | 'reply' | 'gallery_item' | 'newsletter_article' | 'food_seller' | 'food_item' | 'collaboration_post' | false;
     target_exists: boolean;
+    is_own_content: boolean;
     target_hidden: boolean;
     target_text: string;
     target_link: string | null;
@@ -26,6 +27,7 @@ const typeLabel: Record<string, string> = {
     newsletter_article: 'Newsletter article',
     food_seller: 'Food seller',
     food_item: 'Food listing',
+    collaboration_post: 'Collaboration post',
 };
 
 export default function Reports({ reports }: Props) {
@@ -44,6 +46,7 @@ export default function Reports({ reports }: Props) {
             <div className="p-6">
                 <h1 className="mb-4 text-2xl font-bold">Academic Resource and Help Hub</h1>
                 <ResourceHubNav active="reports" isAdmin={true} />
+                <PageError keys={['report']} />
 
                 <h2 className="mb-4 text-xl font-semibold">Pending Reports ({reports.length})</h2>
 
@@ -75,6 +78,9 @@ export default function Reports({ reports }: Props) {
                                     <span className="font-medium">Reason:</span> {report.reason}
                                 </p>
 
+                                {report.is_own_content ? (
+                                    <p className="mt-3 text-sm text-muted-foreground">This report is about your own content, so another admin must review it.</p>
+                                ) : (
                                 <div className="mt-3 flex gap-2">
                                     {report.target_exists && (
                                         <Button size="sm" variant="destructive" onClick={() => hide(report.id)}>
@@ -85,6 +91,7 @@ export default function Reports({ reports }: Props) {
                                         Dismiss report
                                     </Button>
                                 </div>
+                                )}
                             </div>
                         ))}
                     </div>

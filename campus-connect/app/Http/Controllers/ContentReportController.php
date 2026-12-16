@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CollaborationPost;
 use App\Models\ContentReport;
 use App\Models\FoodItem;
 use App\Models\FoodSeller;
@@ -15,7 +16,7 @@ use Illuminate\Validation\Rule;
 
 class ContentReportController extends Controller
 {
-    // A student reports a resource, question, reply, gallery item, newsletter article, food seller or dish
+    // A student reports a resource, question, reply, gallery item, newsletter article, food seller, dish or collaboration post
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -56,11 +57,13 @@ class ContentReportController extends Controller
     {
         abort_if($request->user()->role !== 'admin', 403);
 
+        $adminId = (int) $request->user()->id;
+
         $reports = ContentReport::with(['user:id,name', 'reportable'])
             ->where('status', 'pending')
             ->latest()
             ->get()
-            ->map(function (ContentReport $report) {
+            ->map(function (ContentReport $report) use ($adminId) {
                 $target = $report->reportable;
 
                 return [
@@ -70,9 +73,12 @@ class ContentReportController extends Controller
                     'created_at' => $report->created_at,
                     'type' => array_search($report->reportable_type, ContentReport::TYPES, true),
                     'target_exists' => $target !== null,
+                    // Admins are also students, so another admin must review reports about their own content
+                    'is_own_content' => $target !== null && (int) $target->user_id === $adminId,
                     'target_hidden' => match (true) {
                         $target instanceof NewsletterArticle => $target->status === 'rejected',
                         $target instanceof FoodSeller => $target->status === 'suspended',
+                        $target instanceof CollaborationPost => $target->status === 'removed',
                         default => (bool) ($target?->is_hidden),
                     },
                     'target_text' => match (true) {
@@ -83,6 +89,7 @@ class ContentReportController extends Controller
                         $target instanceof NewsletterArticle => $target->title,
                         $target instanceof FoodSeller => $target->kitchen_name.' (kitchen)',
                         $target instanceof FoodItem => $target->name.' ('.$target->seller?->kitchen_name.')',
+                        $target instanceof CollaborationPost => $target->title.' ('.$target->activity_type.')',
                         default => 'Deleted content',
                     },
                     'target_link' => match (true) {
@@ -93,6 +100,7 @@ class ContentReportController extends Controller
                         $target instanceof NewsletterArticle => '/newsletter/article/'.$target->id,
                         $target instanceof FoodSeller => '/food/sellers/'.$target->id,
                         $target instanceof FoodItem => '/food/sellers/'.$target->food_seller_id,
+                        $target instanceof CollaborationPost => '/collaboration',
                         default => null,
                     },
                 ];
@@ -108,12 +116,20 @@ class ContentReportController extends Controller
     {
         abort_if($request->user()->role !== 'admin', 403);
 
+        if ($error = $this->ownContentError($request, $contentReport)) {
+            return $error;
+        }
+
         $target = $contentReport->reportable;
 
         if ($target) {
             if ($target instanceof FoodSeller) {
                 // A reported kitchen is suspended: it leaves the menu and cannot accept orders
                 $target->update(['status' => 'suspended']);
+            } elseif ($target instanceof CollaborationPost) {
+                // A removed post disappears from search and nobody can join it
+                $target->update(['status' => 'removed']);
+                $target->collaborationRequests()->where('status', 'pending')->update(['status' => 'rejected']);
             } elseif ($target instanceof NewsletterArticle) {
                 // Newsletter articles have no is_hidden column: rejecting them takes them off the newsletter
                 $target->update([
@@ -141,8 +157,22 @@ class ContentReportController extends Controller
     {
         abort_if($request->user()->role !== 'admin', 403);
 
+        if ($error = $this->ownContentError($request, $contentReport)) {
+            return $error;
+        }
+
         $contentReport->update(['status' => 'dismissed']);
 
         return back();
+    }
+
+    // Admins are also students. Nobody may judge a report about their own content.
+    private function ownContentError(Request $request, ContentReport $contentReport)
+    {
+        $target = $contentReport->reportable;
+
+        return $target && (int) $target->user_id === (int) $request->user()->id
+            ? back()->withErrors(['report' => 'This report is about your own content. Another admin must review it.'])
+            : null;
     }
 }
