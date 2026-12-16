@@ -12,6 +12,7 @@ interface Props {
         id: number;
         kitchen_name: string;
         pickup_location: string;
+        offers_delivery: boolean;
         description: string | null;
         status: 'active' | 'suspended';
         rating: { average: number; count: number };
@@ -52,7 +53,7 @@ export default function FoodSellerPage({ seller, items, reviews, cart, isAdmin }
                             </div>
                             {seller.description && <p className="mt-3 max-w-2xl text-sm opacity-90">{seller.description}</p>}
                             <p className="mt-3 flex items-center gap-1 text-sm opacity-90">
-                                <MapPin className="size-4" /> Pickup: {seller.pickup_location}
+                                <MapPin className="size-4" /> Pickup: {seller.pickup_location} · {seller.offers_delivery ? 'Also delivers on campus' : 'Pickup only'}
                             </p>
                             {seller.status === 'suspended' && (
                                 <p className="mt-3 rounded-md bg-destructive px-3 py-1.5 text-sm font-medium text-white">This kitchen is suspended by the admin.</p>

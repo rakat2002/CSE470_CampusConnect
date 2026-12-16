@@ -52,6 +52,7 @@ class FoodKitchenController extends Controller
                 'kitchen_name' => $seller->kitchen_name,
                 'pickup_location' => $seller->pickup_location,
                 'contact_phone' => $seller->contact_phone,
+                'offers_delivery' => $seller->offers_delivery,
                 'description' => $seller->description,
                 'status' => $seller->status,
                 'rating' => $seller->ratingSummary(),
@@ -209,6 +210,8 @@ class FoodKitchenController extends Controller
             'kitchen_name' => 'required|string|max:80',
             'pickup_location' => 'required|string|max:150',
             'contact_phone' => ['required', 'string', 'regex:/^(\+?88)?01[3-9]\d{8}$/'],
+            // "I can deliver on campus": off means pickup only
+            'offers_delivery' => 'required|boolean',
             'description' => 'nullable|string|max:500',
         ], [
             'contact_phone.regex' => 'Enter a valid Bangladeshi mobile number, for example 01712345678.',

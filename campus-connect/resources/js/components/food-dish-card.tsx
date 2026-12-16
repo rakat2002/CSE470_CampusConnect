@@ -14,6 +14,7 @@ export interface Dish {
     days: string[];
     seller_id: number;
     seller_name: string;
+    offers_delivery: boolean;
     on_menu_today: boolean;
     remaining: number;
     sold_out: boolean;
@@ -56,9 +57,13 @@ export default function DishCard({ dish, rating, showKitchen = true }: { dish: D
                             </>
                         )}
                         {showKitchen ? (
-                            <Link href={`/food/sellers/${dish.seller_id}`} className="truncate hover:text-brand hover:underline">
-                                {dish.seller_name}
-                            </Link>
+                            <>
+                                <Link href={`/food/sellers/${dish.seller_id}`} className="truncate hover:text-brand hover:underline">
+                                    {dish.seller_name}
+                                </Link>
+                                <span>·</span>
+                                <span className="shrink-0">{dish.offers_delivery ? 'Delivers' : 'Pickup only'}</span>
+                            </>
                         ) : (
                             <span>{dish.category}</span>
                         )}

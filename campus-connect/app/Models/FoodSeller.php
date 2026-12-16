@@ -11,8 +11,13 @@ class FoodSeller extends Model
         'kitchen_name',
         'pickup_location',
         'contact_phone',
+        'offers_delivery',
         'description',
         'status',
+    ];
+
+    protected $casts = [
+        'offers_delivery' => 'boolean',
     ];
 
     public function user()

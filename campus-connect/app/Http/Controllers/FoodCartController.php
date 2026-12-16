@@ -111,6 +111,15 @@ class FoodCartController extends Controller
                 }
             }
 
+            // Delivery is possible only if every kitchen in the order delivers
+            if ($validated['fulfilment'] === 'delivery') {
+                $pickupOnly = $items->map(fn ($item) => $item->seller)->unique('id')->reject(fn ($seller) => $seller->offers_delivery);
+
+                if ($pickupOnly->isNotEmpty()) {
+                    return ['error' => $pickupOnly->pluck('kitchen_name')->join(', ', ' and ').' offers pickup only. Choose pickup, or remove those dishes.'];
+                }
+            }
+
             $orderIds = [];
 
             foreach ($lines->groupBy(fn ($line) => $items[$line->food_item_id]->food_seller_id) as $sellerId => $sellerLines) {

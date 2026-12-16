@@ -25,7 +25,7 @@ class FoodDemoSeeder extends Seeder
         $kitchens = [
             [
                 'user' => ['name' => 'Nusrat Jahan', 'student_id' => '90000001', 'email' => 'nusrat.kitchen@demo.campus'],
-                'seller' => ['kitchen_name' => "Nusrat's Home Kitchen", 'pickup_location' => 'Main gate, near the security desk', 'contact_phone' => '01711000001', 'description' => 'Homestyle rice, curry and biryani cooked fresh every morning.'],
+                'seller' => ['kitchen_name' => "Nusrat's Home Kitchen", 'pickup_location' => 'Main gate, near the security desk', 'contact_phone' => '01711000001', 'offers_delivery' => true, 'description' => 'Homestyle rice, curry and biryani cooked fresh every morning.'],
                 'dishes' => [
                     ['Chicken Biryani', 'Biryani & Khichuri', 180, 'Fragrant rice with tender chicken, potato and boiled egg.', 15, $everyDay, 'chicken-biryani'],
                     ['Beef Khichuri', 'Biryani & Khichuri', 160, 'Rich lentil khichuri with slow-cooked beef.', 12, $weekdays, 'beef-khichuri'],
@@ -35,7 +35,7 @@ class FoodDemoSeeder extends Seeder
             ],
             [
                 'user' => ['name' => 'Tanvir Ahmed', 'student_id' => '90000002', 'email' => 'tanvir.snacks@demo.campus'],
-                'seller' => ['kitchen_name' => 'Tanvir Snack Corner', 'pickup_location' => 'Library ground floor, entrance', 'contact_phone' => '01811000002', 'description' => 'Evening snacks and fast food for study breaks.'],
+                'seller' => ['kitchen_name' => 'Tanvir Snack Corner', 'pickup_location' => 'Library ground floor, entrance', 'contact_phone' => '01811000002', 'offers_delivery' => true, 'description' => 'Evening snacks and fast food for study breaks.'],
                 'dishes' => [
                     ['Vegetable Singara (2 pcs)', 'Snacks', 20, 'Crispy pastry filled with spiced potato and peas.', 40, $everyDay, 'singara'],
                     ['Chicken Samosa (2 pcs)', 'Snacks', 30, 'Thin crispy samosa with minced chicken.', 30, $everyDay, 'chicken-samosa'],
@@ -45,7 +45,7 @@ class FoodDemoSeeder extends Seeder
             ],
             [
                 'user' => ['name' => 'Sadia Islam', 'student_id' => '90000003', 'email' => 'sadia.sweets@demo.campus'],
-                'seller' => ['kitchen_name' => 'Sadia Sweets and Drinks', 'pickup_location' => 'Student Centre, level 1', 'contact_phone' => '01911000003', 'description' => 'Desserts, fresh drinks and light healthy food.'],
+                'seller' => ['kitchen_name' => 'Sadia Sweets and Drinks', 'pickup_location' => 'Student Centre, level 1', 'contact_phone' => '01911000003', 'offers_delivery' => false, 'description' => 'Desserts, fresh drinks and light healthy food.'],
                 'dishes' => [
                     ['Firni', 'Desserts & Sweets', 60, 'Creamy rice pudding with cardamom and nuts.', 20, $everyDay, 'firni'],
                     ['Mango Lassi', 'Drinks', 70, 'Chilled yogurt drink with ripe mango.', 25, $everyDay, 'mango-lassi'],
@@ -64,6 +64,8 @@ class FoodDemoSeeder extends Seeder
             $user->forceFill(['email_verified_at' => $user->email_verified_at ?? now()])->save();
 
             $seller = FoodSeller::firstOrCreate(['user_id' => $user->id], $kitchen['seller'] + ['status' => 'active']);
+            // Demo kitchens: Nusrat and Tanvir deliver on campus, Sadia is pickup only
+            $seller->update(['offers_delivery' => $kitchen['seller']['offers_delivery']]);
 
             foreach ($kitchen['dishes'] as [$name, $category, $price, $description, $limit, $days, $photo]) {
                 $item = FoodItem::firstOrCreate(['food_seller_id' => $seller->id, 'name' => $name], [

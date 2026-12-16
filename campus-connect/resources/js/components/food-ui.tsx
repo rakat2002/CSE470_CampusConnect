@@ -94,16 +94,19 @@ const statusStyle: Record<OrderStatus, { label: string; className: string }> = {
     cancelled: { label: 'Cancelled', className: 'bg-muted text-muted-foreground' },
 };
 
-export function OrderBadge({ status }: { status: OrderStatus }) {
+// For delivery orders, "Ready" means the seller is bringing it
+const stepLabel = (status: OrderStatus, delivery: boolean) => (delivery && status === 'ready' ? 'On the way' : statusStyle[status].label);
+
+export function OrderBadge({ status, delivery = false }: { status: OrderStatus; delivery?: boolean }) {
     const style = statusStyle[status];
 
-    return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${style.className}`}>{style.label}</span>;
+    return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${style.className}`}>{stepLabel(status, delivery)}</span>;
 }
 
 
 export const ORDER_STEPS: OrderStatus[] = ['placed', 'accepted', 'preparing', 'ready', 'completed'];
 
-export function OrderProgress({ status }: { status: OrderStatus }) {
+export function OrderProgress({ status, delivery = false }: { status: OrderStatus; delivery?: boolean }) {
     const current = ORDER_STEPS.indexOf(status);
 
     if (current === -1) return null;
@@ -113,7 +116,7 @@ export function OrderProgress({ status }: { status: OrderStatus }) {
             {ORDER_STEPS.map((step, index) => (
                 <li key={step} className="flex flex-1 flex-col gap-1">
                     <span className={`h-1.5 rounded-full ${index <= current ? 'bg-brand' : 'bg-muted'}`} />
-                    <span className={`text-[11px] ${index === current ? 'font-semibold text-brand' : 'text-muted-foreground'}`}>{statusStyle[step].label}</span>
+                    <span className={`text-[11px] ${index === current ? 'font-semibold text-brand' : 'text-muted-foreground'}`}>{stepLabel(step, delivery)}</span>
                 </li>
             ))}
         </ol>

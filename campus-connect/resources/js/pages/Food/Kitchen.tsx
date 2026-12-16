@@ -13,6 +13,7 @@ interface Seller {
     kitchen_name: string;
     pickup_location: string;
     contact_phone: string;
+    offers_delivery: boolean;
     description: string | null;
     status: 'active' | 'suspended';
     rating: { average: number; count: number };
@@ -57,6 +58,8 @@ interface Props {
 }
 
 const actionLabel = { accept: 'Accept', reject: 'Reject', prepare: 'Start preparing', ready: 'Mark ready', complete: 'Mark completed' };
+// Delivery orders: "ready" means the seller is on the way
+const deliveryLabel = { ...actionLabel, ready: 'Mark on the way', complete: 'Mark delivered' };
 const fieldError = (message?: string) => message && <p className="text-xs text-destructive">{message}</p>;
 
 // Turn on seller functions, or edit the kitchen details
@@ -65,6 +68,7 @@ function SellerForm({ seller, onDone }: { seller: Seller | null; onDone?: () => 
         kitchen_name: seller?.kitchen_name ?? '',
         pickup_location: seller?.pickup_location ?? '',
         contact_phone: seller?.contact_phone ?? '',
+        offers_delivery: seller?.offers_delivery ?? false,
         description: seller?.description ?? '',
     });
 
@@ -96,6 +100,13 @@ function SellerForm({ seller, onDone }: { seller: Seller | null; onDone?: () => 
                 <Input id="pickup_location" value={form.data.pickup_location} onChange={(e) => form.setData('pickup_location', e.target.value)} placeholder="e.g. Main gate, near the security desk" />
                 {fieldError(form.errors.pickup_location)}
             </div>
+            <label className="flex items-start gap-3 rounded-lg border border-dashed border-brand/40 p-3 md:col-span-2">
+                <input type="checkbox" className="mt-1 size-4 accent-[var(--brand)]" checked={form.data.offers_delivery} onChange={(e) => form.setData('offers_delivery', e.target.checked)} />
+                <span className="text-sm">
+                    <span className="font-medium">I can deliver on campus</span>
+                    <span className="block text-muted-foreground">If unticked, your kitchen is pickup only and students cannot choose delivery.</span>
+                </span>
+            </label>
             <div className="grid gap-1 md:col-span-2">
                 <Label htmlFor="description">About your kitchen (optional)</Label>
                 <textarea
@@ -253,7 +264,7 @@ function IncomingOrder({ order }: { order: KitchenOrder }) {
                     </p>
                     <p className="text-xs text-muted-foreground">{new Date(order.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
                 </div>
-                <OrderBadge status={order.status} />
+                <OrderBadge status={order.status} delivery={order.fulfilment === 'delivery'} />
             </div>
             <ul className="mt-2 text-sm">
                 {order.items.map((line, index) => (
@@ -288,11 +299,11 @@ function IncomingOrder({ order }: { order: KitchenOrder }) {
                         <Button
                             key={action}
                             size="sm"
-                            variant={action === 'reject' ? 'outline' : 'default'}
+                            variant={action === 'reject' ? 'destructive' : 'default'}
                             className={action === 'reject' ? '' : action === 'complete' ? 'bg-gold text-gold-foreground hover:bg-gold/90' : 'bg-brand text-brand-foreground hover:bg-brand/90'}
                             onClick={() => act(action)}
                         >
-                            {actionLabel[action]}
+                            {(order.fulfilment === 'delivery' ? deliveryLabel : actionLabel)[action]}
                         </Button>
                     ))}
                 </div>
