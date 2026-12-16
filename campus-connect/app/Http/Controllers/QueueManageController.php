@@ -5,16 +5,19 @@ namespace App\Http\Controllers;
 use App\Models\QueueService;
 use App\Models\QueueToken;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 // Admin side of the Smart Campus Queue: manage services and run the counter.
 // Every route here uses the team's "admin" middleware.
 class QueueManageController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        QueueToken::expireOldTokens();
+        QueueToken::expireTokens();
 
-        $services = QueueService::orderBy('name')->get()->map(function (QueueService $service) {
+        $adminId = (int) $request->user()->id;
+
+        $services = QueueService::orderBy('name')->get()->map(function (QueueService $service) use ($adminId) {
             $today = $service->todayTokens()->with('user:id,name,student_id')->orderBy('number')->get();
             $called = $today->firstWhere('status', 'called');
 
@@ -25,6 +28,8 @@ class QueueManageController extends Controller
                 'student_name' => $token->user?->name,
                 'student_id' => $token->user?->student_id,
                 'created_at' => $token->created_at,
+                // Admins are also students: their own token must be finished by another admin
+                'is_own' => (int) $token->user_id === $adminId,
             ];
 
             return [
@@ -45,6 +50,7 @@ class QueueManageController extends Controller
                     'served' => $today->where('status', 'served')->count(),
                     'no_show' => $today->where('status', 'no_show')->count(),
                     'cancelled' => $today->where('status', 'cancelled')->count(),
+                    'expired' => $today->where('status', 'expired')->count(),
                 ],
             ];
         });
@@ -90,52 +96,69 @@ class QueueManageController extends Controller
         return back();
     }
 
-    // Call the next student: the waiting token with the smallest number
+    // Call the next student: the waiting token with the smallest number (first come, first served)
     public function callNext(QueueService $queueService)
     {
-        $current = $queueService->calledToken();
+        // Lock the service so two counter staff cannot call two students at once
+        $error = DB::transaction(function () use ($queueService) {
+            QueueService::whereKey($queueService->id)->lockForUpdate()->first();
 
-        if ($current) {
-            return back()->withErrors(['queue' => "Finish token #{$current->number} first: mark it Served or No-show."]);
-        }
+            $current = $queueService->calledToken();
 
-        $next = $queueService->todayTokens()->where('status', 'waiting')->orderBy('number')->first();
+            if ($current) {
+                return 'Finish token #'.QueueToken::label($current->number).' first: mark it Served or No-show.';
+            }
 
-        if (! $next) {
-            return back()->withErrors(['queue' => "No one is waiting for {$queueService->name}."]);
-        }
+            $next = $queueService->todayTokens()->where('status', 'waiting')->orderBy('number')->first();
 
-        $next->update([
-            'status' => 'called',
-            'called_at' => now(),
-        ]);
+            if (! $next) {
+                return "No one is waiting for {$queueService->name}.";
+            }
 
-        return back();
+            $next->update([
+                'status' => 'called',
+                'called_at' => now(),
+            ]);
+
+            return null;
+        });
+
+        return $error ? back()->withErrors(['queue' => $error]) : back();
     }
 
-    public function served(QueueToken $queueToken)
+    public function served(Request $request, QueueToken $queueToken)
     {
-        return $this->finish($queueToken, 'served');
+        return $this->finish($request, $queueToken, 'served');
     }
 
-    public function noShow(QueueToken $queueToken)
+    public function noShow(Request $request, QueueToken $queueToken)
     {
-        return $this->finish($queueToken, 'no_show');
+        return $this->finish($request, $queueToken, 'no_show');
     }
 
-    // Only the called token can be finished
-    private function finish(QueueToken $queueToken, string $status)
+    // Only the called token can be finished, and never by the admin who owns it
+    private function finish(Request $request, QueueToken $queueToken, string $status)
     {
-        if ($queueToken->status !== 'called') {
-            return back()->withErrors(['queue' => "Token #{$queueToken->number} is not at the counter."]);
+        if ((int) $queueToken->user_id === (int) $request->user()->id) {
+            return back()->withErrors(['queue' => 'This is your own token. Another admin must serve it.']);
         }
 
-        $queueToken->update([
-            'status' => $status,
-            'finished_at' => now(),
-        ]);
+        $error = DB::transaction(function () use ($queueToken, $status) {
+            $token = QueueToken::lockForUpdate()->findOrFail($queueToken->id);
 
-        return back();
+            if ($token->status !== 'called') {
+                return 'Token #'.QueueToken::label($token->number).' is not at the counter.';
+            }
+
+            $token->update([
+                'status' => $status,
+                'finished_at' => now(),
+            ]);
+
+            return null;
+        });
+
+        return $error ? back()->withErrors(['queue' => $error]) : back();
     }
 
     private function validateService(Request $request): array

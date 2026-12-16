@@ -7,6 +7,7 @@ use Illuminate\Database\Seeder;
 
 // Demo service counters for the Smart Campus Queue.
 // Run: php artisan db:seed --class=QueueDemoSeeder
+// Running it again resets these four demo services to the hours and locations below.
 class QueueDemoSeeder extends Seeder
 {
     public function run(): void
@@ -16,29 +17,29 @@ class QueueDemoSeeder extends Seeder
                 'name' => 'Registrar Office',
                 'location' => 'Main Building, Level 2',
                 'description' => 'Transcripts, certificates, ID cards and course drop forms.',
-                'default_service_minutes' => 6,
-                'opens_at' => '09:00',
-                'closes_at' => '17:00',
+                'default_service_minutes' => 8,
+                'opens_at' => '09:30',
+                'closes_at' => '17:30',
             ],
             [
                 'name' => 'Accounts Office',
-                'location' => 'Main Building, Level 3',
+                'location' => 'Main Building, Level 2',
                 'description' => 'Tuition payments, waivers and payment slips.',
                 'default_service_minutes' => 5,
                 'opens_at' => '09:30',
-                'closes_at' => '16:30',
+                'closes_at' => '15:30',
             ],
             [
                 'name' => 'IT Help Desk',
-                'location' => 'Library Ground Floor',
+                'location' => 'Main Building, Level 2',
                 'description' => 'Student portal, Wi-Fi and email account problems.',
-                'default_service_minutes' => 8,
-                'opens_at' => '08:00',
-                'closes_at' => '20:00',
+                'default_service_minutes' => 5,
+                'opens_at' => '09:30',
+                'closes_at' => '17:30',
             ],
             [
                 'name' => 'Medical Centre',
-                'location' => 'Student Centre, Level 1',
+                'location' => 'Main Building, Level 4',
                 'description' => 'Basic check-ups and first aid.',
                 'default_service_minutes' => 10,
                 'opens_at' => '08:00',
@@ -47,7 +48,7 @@ class QueueDemoSeeder extends Seeder
         ];
 
         foreach ($services as $service) {
-            QueueService::firstOrCreate(['name' => $service['name']], $service + ['status' => 'open']);
+            QueueService::updateOrCreate(['name' => $service['name']], $service + ['status' => 'open']);
         }
     }
 }

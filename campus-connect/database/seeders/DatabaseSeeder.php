@@ -102,6 +102,8 @@ class DatabaseSeeder extends Seeder
             QueueDemoSeeder::class,
             FoodDemoSeeder::class,
         ]);
+
+
     }
 }
 

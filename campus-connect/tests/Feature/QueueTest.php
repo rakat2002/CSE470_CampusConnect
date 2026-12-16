@@ -7,6 +7,7 @@ use Carbon\CarbonImmutable;
 
 // Campus time 10:00 on a weekday, inside the service's opening hours
 beforeEach(function () {
+    $this->withoutVite();
     $this->travelTo(CarbonImmutable::parse('2026-11-30 10:00', 'Asia/Dhaka'));
 
     $this->admin = User::factory()->create(['role' => 'admin']);
@@ -117,4 +118,42 @@ test('old tokens expire and numbers restart the next day', function () {
 
     expect(QueueToken::where('token_date', '2026-11-30')->value('status'))->toBe('expired')
         ->and(QueueToken::where('token_date', '2026-12-01')->value('number'))->toBe(1);
+});
+
+test('waiting tokens expire at closing time, but the token at the counter stays', function () {
+    [$alice, $bob] = User::factory()->count(2)->create();
+    $this->actingAs($alice)->post(route('queue.tokens.store', $this->service));
+    $this->actingAs($bob)->post(route('queue.tokens.store', $this->service));
+    $this->actingAs($this->admin)->post(route('queue.services.call-next', $this->service));
+
+    $this->travelTo(CarbonImmutable::parse('2026-11-30 17:05', 'Asia/Dhaka'));
+    $this->actingAs($bob)->get(route('queue.index'))->assertOk();
+
+    expect(QueueToken::where('user_id', $bob->id)->value('status'))->toBe('expired')
+        ->and(QueueToken::where('user_id', $alice->id)->value('status'))->toBe('called');
+});
+
+test('students can see their token history', function () {
+    $student = User::factory()->create();
+    $this->actingAs($student)->post(route('queue.tokens.store', $this->service));
+    $this->actingAs($student)->patch(route('queue.tokens.cancel', QueueToken::first()));
+
+    $this->actingAs($student)
+        ->get(route('queue.index', ['view' => 'history']))
+        ->assertInertia(fn ($page) => $page->where('view', 'history')->where('history.0.status', 'cancelled'));
+});
+
+test('an admin can take a token but another admin must serve it', function () {
+    $this->actingAs($this->admin)->post(route('queue.tokens.store', $this->service));
+    $this->actingAs($this->admin)->post(route('queue.services.call-next', $this->service));
+    $token = QueueToken::firstOrFail();
+
+    $this->actingAs($this->admin)
+        ->patch(route('queue.tokens.served', $token))
+        ->assertSessionHasErrors('queue');
+
+    $otherAdmin = User::factory()->create(['role' => 'admin']);
+    $this->actingAs($otherAdmin)->patch(route('queue.tokens.served', $token));
+
+    expect($token->fresh()->status)->toBe('served');
 });
