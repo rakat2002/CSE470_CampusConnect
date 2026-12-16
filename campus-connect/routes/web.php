@@ -1,12 +1,15 @@
+
 <?php
 
 use App\Http\Controllers\AcademicEventController;
 use App\Http\Controllers\AdminAcademicEventController;
+use App\Http\Controllers\AdminClassroomController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminFeedbackController;
 use App\Http\Controllers\AdminSemesterCalendarController;
 use App\Http\Controllers\BorrowItemController;
 use App\Http\Controllers\BorrowRequestController;
+use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\CollaborationInvitationController;
 use App\Http\Controllers\CollaborationPostController;
 use App\Http\Controllers\ContentReportController;
@@ -39,6 +42,10 @@ Route::inertia('/', 'welcome')->name('home');
 Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+
+    // Find a Free Classroom (Student)
+    Route::get('/classrooms', [ClassroomController::class, 'index'])
+        ->name('classrooms.index');
 
     // Faculty and Study Planner
     Route::get('/faculty', [FacultyController::class, 'index'])->name('faculty.index');
@@ -221,6 +228,16 @@ Route::middleware(['auth', 'admin'])
 
         Route::get('/', [AdminController::class, 'index'])->name('dashboard');
 
+        // Classroom and Routine Management
+        Route::patch('classroom-routines/rooms/{room}', [AdminClassroomController::class, 'updateRoom'])
+            ->name('classroom-routines.rooms.update');
+
+        Route::patch('classroom-routines/schedules/{classSchedule}', [AdminClassroomController::class, 'updateSchedule'])
+            ->name('classroom-routines.schedules.update');
+
+        Route::post('classroom-routines/reservations', [AdminClassroomController::class, 'storeReservation'])
+            ->name('classroom-routines.reservations.store');
+
         // Semester Information Management
         Route::get('semester-calendars', [AdminSemesterCalendarController::class, 'index'])
             ->name('semester-calendars.index');
@@ -247,6 +264,13 @@ Route::middleware(['auth', 'admin'])
         Route::patch('academic-events/{academicEvent}/publish', [AdminAcademicEventController::class, 'publish'])
             ->name('academic-events.publish');
 
+        // Classroom Routine Management (Admin)
+        Route::get('classroom-routines', [AdminClassroomController::class, 'index'])
+            ->name('classroom-routines.index');
+
+        Route::post('classroom-routines/upload', [AdminClassroomController::class, 'uploadRoutine'])
+            ->name('classroom-routines.upload');
+
         Route::patch('listings/{listing}/approve', [AdminController::class, 'approveListing'])->name('listings.approve');
         Route::patch('listings/{listing}/reject', [AdminController::class, 'rejectListing'])->name('listings.reject');
 
@@ -269,3 +293,4 @@ Route::middleware(['auth', 'admin'])
     });
 
 require __DIR__.'/settings.php';
+
