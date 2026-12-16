@@ -18,6 +18,7 @@ class InboxController extends Controller
 
         $conversations = Conversation::with([
             'listing',
+            'lostFoundClaim.item',
             'buyer:id,name,student_id',
             'seller:id,name,student_id',
             'messages' => function ($query) {
@@ -31,23 +32,20 @@ class InboxController extends Controller
             ->latest('updated_at')
             ->get();
 
-      return Inertia::render('inbox/index', [
-    'conversations' => $conversations,
-    'currentUserId' => $user->id,
-]);
+        return Inertia::render('inbox/index', [
+            'conversations' => $conversations,
+            'currentUserId' => $user->id,
+        ]);
     }
 
-    // Start a conversation with a seller
+    // Start a Marketplace conversation with a seller
     public function start(
         Request $request,
         Listing $listing
     ): RedirectResponse {
         $user = $request->user();
 
-        abort_unless(
-            $listing->status === 'available',
-            404
-        );
+        abort_unless($listing->status === 'available', 404);
 
         abort_if(
             $listing->user_id === $user->id,
@@ -83,6 +81,8 @@ class InboxController extends Controller
 
         $conversation->load([
             'listing',
+            'lostFoundClaim.item',
+            'lostFoundClaim.claimant:id,name,student_id',
             'buyer:id,name,student_id',
             'seller:id,name,student_id',
             'messages.sender:id,name',
