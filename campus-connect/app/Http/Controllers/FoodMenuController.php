@@ -45,7 +45,7 @@ class FoodMenuController extends Controller
             'categories' => FoodItem::CATEGORIES,
             'sellers' => $sellers->map(fn (FoodSeller $seller) => ['id' => $seller->id, 'name' => $seller->kitchen_name]),
             'ratings' => self::ratings($sellers->pluck('id')),
-            'isAdmin' => $user->role === 'admin',
+            'isAdmin' => $user->isAdmin(),
         ]);
     }
 
@@ -53,7 +53,7 @@ class FoodMenuController extends Controller
     public function seller(Request $request, FoodSeller $foodSeller)
     {
         $user = $request->user();
-        $isAdmin = $user->role === 'admin';
+        $isAdmin = $user->isAdmin();
         $isOwner = (int) $foodSeller->user_id === (int) $user->id;
 
         abort_if(! $foodSeller->isActive() && ! $isAdmin && ! $isOwner, 404);
@@ -73,6 +73,7 @@ class FoodMenuController extends Controller
                 'id' => $foodSeller->id,
                 'kitchen_name' => $foodSeller->kitchen_name,
                 'pickup_location' => $foodSeller->pickup_location,
+                'offers_delivery' => $foodSeller->offers_delivery,
                 'description' => $foodSeller->description,
                 'status' => $foodSeller->status,
                 'rating' => $foodSeller->ratingSummary(),
@@ -105,6 +106,7 @@ class FoodMenuController extends Controller
                 'days' => collect($item->available_days)->map(fn ($day) => FoodItem::DAY_NAMES[(int) $day] ?? null)->filter()->values(),
                 'seller_id' => $item->food_seller_id,
                 'seller_name' => $item->seller->kitchen_name,
+                'offers_delivery' => $item->seller->offers_delivery,
                 'on_menu_today' => $onMenu,
                 'remaining' => $remaining,
                 'sold_out' => $onMenu && $remaining === 0,
@@ -151,6 +153,7 @@ class FoodMenuController extends Controller
                 'seller_id' => $seller->id,
                 'seller_name' => $seller->kitchen_name,
                 'pickup_location' => $seller->pickup_location,
+                'offers_delivery' => $seller->offers_delivery,
                 'lines' => $rows,
                 'subtotal' => $rows->sum('line_total'),
             ];

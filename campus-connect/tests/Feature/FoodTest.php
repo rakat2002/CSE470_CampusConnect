@@ -137,3 +137,38 @@ test('only admins can suspend sellers', function () {
 
     expect($kitchen->fresh()->status)->toBe('suspended');
 });
+
+test('delivery is refused when a kitchen in the order is pickup only', function () {
+    $pickupOnly = makeKitchen('Pickup Kitchen');
+    $pickupOnly->update(['offers_delivery' => false]);
+    $dish = makeDish($pickupOnly, 'Khichuri', 120);
+
+    $this->actingAs($this->customer)->post(route('food.cart.store'), ['food_item_id' => $dish->id, 'quantity' => 1]);
+    $this->actingAs($this->customer)
+        ->post(route('food.checkout'), ['fulfilment' => 'delivery', 'delivery_location' => 'Library Level 3'])
+        ->assertSessionHasErrors('food');
+
+    expect(FoodOrder::count())->toBe(0);
+
+    $this->actingAs($this->customer)->post(route('food.checkout'), ['fulfilment' => 'pickup']);
+
+    expect(FoodOrder::first()->fulfilment)->toBe('pickup');
+});
+
+test('an admin cannot suspend their own kitchen', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $kitchen = FoodSeller::create([
+        'user_id' => $admin->id,
+        'kitchen_name' => 'Admin Kitchen',
+        'pickup_location' => 'Main gate',
+        'contact_phone' => '01711000009',
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($admin)->patch(route('food.admin.sellers.toggle', $kitchen))->assertSessionHasErrors('food');
+    expect($kitchen->fresh()->status)->toBe('active');
+
+    $otherAdmin = User::factory()->create(['role' => 'admin']);
+    $this->actingAs($otherAdmin)->patch(route('food.admin.sellers.toggle', $kitchen));
+    expect($kitchen->fresh()->status)->toBe('suspended');
+});

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 
 interface AdminSeller {
     id: number;
+    is_own: boolean;
     kitchen_name: string;
     owner: string;
     status: 'active' | 'suspended';
@@ -80,25 +81,32 @@ export default function FoodAdmin({ sellers, pendingFoodReports }: { sellers: Ad
                                                 {item.name} · {taka(item.price)}
                                                 {item.pending_reports > 0 && <span className="ml-2 text-xs text-destructive">{item.pending_reports} report(s)</span>}
                                             </span>
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
-                                                onClick={() => router.patch(`/food/admin/items/${item.id}/toggle`, {}, { preserveScroll: true })}
-                                            >
-                                                {item.is_hidden ? 'Restore' : 'Remove'}
-                                            </Button>
+                                            {!seller.is_own && (
+                                                <Button
+                                                    size="sm"
+                                                    variant={item.is_hidden ? 'outline' : 'destructive'}
+                                                    onClick={() => router.patch(`/food/admin/items/${item.id}/toggle`, {}, { preserveScroll: true })}
+                                                >
+                                                    {item.is_hidden ? 'Restore' : 'Remove'}
+                                                </Button>
+                                            )}
                                         </li>
                                     ))}
                                     {seller.items.length === 0 && <li className="px-3 py-2 text-muted-foreground">No dishes.</li>}
                                 </ul>
 
-                                <Button
-                                    size="sm"
-                                    className={`mt-4 ${seller.status === 'active' ? 'bg-destructive text-white hover:bg-destructive/90' : 'bg-brand text-brand-foreground hover:bg-brand/90'}`}
-                                    onClick={() => toggleSeller(seller)}
-                                >
-                                    {seller.status === 'active' ? 'Suspend kitchen' : 'Reactivate kitchen'}
-                                </Button>
+                                {/* Admins are also students: another admin must moderate their own kitchen */}
+                                {seller.is_own ? (
+                                    <p className="mt-4 text-sm text-muted-foreground">This is your own kitchen. Another admin must moderate it.</p>
+                                ) : (
+                                    <Button
+                                        size="sm"
+                                        className={`mt-4 ${seller.status === 'active' ? 'bg-destructive text-white hover:bg-destructive/90' : 'bg-brand text-brand-foreground hover:bg-brand/90'}`}
+                                        onClick={() => toggleSeller(seller)}
+                                    >
+                                        {seller.status === 'active' ? 'Suspend kitchen' : 'Reactivate kitchen'}
+                                    </Button>
+                                )}
                             </article>
                         ))}
                     </div>

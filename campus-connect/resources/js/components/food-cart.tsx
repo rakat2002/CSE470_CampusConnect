@@ -19,7 +19,7 @@ export interface CartLine {
 }
 
 export interface Cart {
-    groups: { seller_id: number; seller_name: string; pickup_location: string; lines: CartLine[]; subtotal: number }[];
+    groups: { seller_id: number; seller_name: string; pickup_location: string; offers_delivery: boolean; lines: CartLine[]; subtotal: number }[];
     count: number;
     total: number;
 }
@@ -28,12 +28,17 @@ export interface Cart {
 export default function FoodCart({ cart }: { cart: Cart }) {
     const form = useForm({ fulfilment: 'pickup', delivery_location: '', note: '' });
     const hasProblem = cart.groups.some((group) => group.lines.some((line) => line.problem));
+    // Delivery only if every kitchen in the cart delivers
+    const pickupOnly = cart.groups.filter((group) => !group.offers_delivery).map((group) => group.seller_name);
+    const canDeliver = pickupOnly.length === 0;
+    const fulfilment = canDeliver ? form.data.fulfilment : 'pickup';
 
     const setQuantity = (line: CartLine, quantity: number) =>
         router.patch(`/food/cart/${line.id}`, { quantity }, { preserveScroll: true, preserveState: true });
 
     function checkout(event: FormEvent) {
         event.preventDefault();
+        form.transform((data) => ({ ...data, fulfilment }));
         form.post('/food/checkout', { preserveScroll: true });
     }
 
@@ -114,9 +119,10 @@ export default function FoodCart({ cart }: { cart: Cart }) {
                                 <button
                                     key={option}
                                     type="button"
+                                    disabled={option === 'delivery' && !canDeliver}
                                     onClick={() => form.setData('fulfilment', option)}
-                                    className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium ${
-                                        form.data.fulfilment === option ? 'border-brand bg-brand-soft text-brand' : 'hover:bg-muted'
+                                    className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 ${
+                                        fulfilment === option ? 'border-brand bg-brand-soft text-brand' : 'hover:bg-muted'
                                     }`}
                                 >
                                     {option === 'pickup' ? <Store className="size-4" /> : <Bike className="size-4" />}
@@ -125,7 +131,9 @@ export default function FoodCart({ cart }: { cart: Cart }) {
                             ))}
                         </div>
 
-                        {form.data.fulfilment === 'delivery' && (
+                        {!canDeliver && <p className="-mt-1 text-xs text-muted-foreground">{pickupOnly.join(', ')} {pickupOnly.length === 1 ? 'is' : 'are'} pickup only, so this order is for pickup.</p>}
+
+                        {fulfilment === 'delivery' && (
                             <div>
                                 <Input
                                     placeholder="Campus location, e.g. Room 401, Building 5"

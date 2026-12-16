@@ -82,11 +82,11 @@ function OrderCard({ order }: { order: Order }) {
                         {order.seller_name}
                     </Link>
                 </div>
-                <OrderBadge status={order.status} />
+                <OrderBadge status={order.status} delivery={order.fulfilment === 'delivery'} />
             </div>
 
             <div className="mt-3">
-                <OrderProgress status={order.status} />
+                <OrderProgress status={order.status} delivery={order.fulfilment === 'delivery'} />
             </div>
 
             <ul className="mt-4 flex flex-col gap-1 text-sm">
