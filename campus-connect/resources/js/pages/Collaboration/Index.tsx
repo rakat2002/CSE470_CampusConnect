@@ -1,886 +1,602 @@
-
-import { Head, useForm, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Flag, Mail, Plus, Search, UserPlus, Users } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import CollabPostForm from '@/components/collab-post-form';
+import {
+    ActivityBadge,
+    CollabError,
+    CollabHeader,
+    formatDate,
+    postMeta,
+    PostStatusBadge,
+    reportPost,
+    RequestBadge,
+    SkillChips,
+    TeamProgress,
+} from '@/components/collab-ui';
+import type { CollabCounts, CollabView, Member, PostCard, RequestStatus } from '@/components/collab-ui';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
-interface CollaborationRequest {
+// A post in the "Find teammates" tab
+interface BrowsePost extends PostCard {
+    is_mine: boolean;
+    is_invited: boolean;
+    my_request: { id: number; status: RequestStatus } | null;
+    can_request: boolean;
+}
+
+// A post in the "My posts & teams" tab
+interface MyPost extends PostCard {
+    is_mine: boolean;
+    owner_email: string | null;
+    requests: { id: number; status: RequestStatus; message: string | null; name: string | null; student_id: string | null; department: string | null; created_at: string }[];
+    invitations: { id: number; status: RequestStatus; name: string | null; student_id: string | null }[];
+}
+
+interface MyRequest {
     id: number;
-    user_id: number;
+    status: RequestStatus;
     message: string | null;
-    status: string;
-    user: {
-        name: string;
-    };
-}
-
-interface CollaborationInvitation {
-    id: number;
-    user_id: number;
-    status: string;
-    user?: {
-        name: string;
-        student_id?: string;
-    };
-    collaboration_post?: {
-        id: number;
-        title: string;
-        activity_type: string;
-        user: {
-            name: string;
-        };
-    };
-}
-
-interface CollaborationPost {
-    id: number;
-    user_id: number;
-    title: string;
-    description: string;
+    post_title: string;
+    post_status: string;
     activity_type: string;
-    required_skills: string;
-    department: string;
-    course_code: string | null;
-    section: string | null;
-    teammates_needed: number;
-    status: string;
+    owner_name: string | null;
     created_at: string;
-    user: {
-        name: string;
-    };
-    collaboration_requests: CollaborationRequest[];
-    accepted_requests: CollaborationRequest[];
-    invitations: CollaborationInvitation[];
 }
 
-interface Props {
-    posts: CollaborationPost[];
-    currentUserId: number;
-    myInvitations: CollaborationInvitation[];
+interface Invitation {
+    id: number;
+    created_at: string;
+    post: PostCard;
 }
 
-const activityTypes = [
-    'Assignment',
-    'Course Project',
-    'Thesis / Research',
-    'Research Paper Writing',
-    'Case Study',
-    'Hackathon / Competition',
-    'Personal Project',
-    'Extracurricular / Club Project',
-    'Other',
-];
+interface FormOptions {
+    activityTypes: string[];
+    departments: string[];
+    sectionRequiredFor: string[];
+    maxTeammates: number;
+}
 
-const departments = [
-    'CSE',
-    'CS',
-    'EEE',
-    'BBA',
-    'Economics',
-    'English',
-    'Architecture',
-    'Pharmacy',
-    'Other',
-];
+interface Props extends FormOptions {
+    view: CollabView;
+    posts: (BrowsePost | MyPost)[];
+    myRequests: MyRequest[];
+    invitations: Invitation[];
+    filters: { search?: string; activity?: string; department?: string; sort?: string };
+    counts: CollabCounts;
+    isAdmin: boolean;
+}
 
-export default function Index({ posts, currentUserId, myInvitations }: Props) {
-    const pageErrors = usePage().props.errors as Record<string, string>;
-    const [activityFilter, setActivityFilter] = useState('All');
-    const [searchTerm, setSearchTerm] = useState('');
-    const [sortOrder, setSortOrder] = useState('newest');
-    const [requestMessages, setRequestMessages] = useState<Record<number, string>>({});
-    const [editingPostId, setEditingPostId] = useState<number | null>(null);
-    const [inviteStudentIds, setInviteStudentIds] = useState<Record<number, string>>({});
+const selectClass = 'h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs';
 
-    const { data, setData, post, processing, errors, reset } = useForm({
-        title: '',
-        description: '',
-        activity_type: 'Course Project',
-        required_skills: '',
-        department: 'CSE',
-        course_code: '',
-        section: '',
-        teammates_needed: 1,
-    });
-
-    const editForm = useForm({
-        title: '',
-        description: '',
-        activity_type: 'Course Project',
-        required_skills: '',
-        department: 'CSE',
-        course_code: '',
-        section: '',
-        teammates_needed: 1,
-    });
-
-    function submit(e: FormEvent) {
-        e.preventDefault();
-
-        post('/collaboration', {
-            onSuccess: () => reset(),
-        });
-    }
-
-    function startEditing(post: CollaborationPost) {
-        setEditingPostId(post.id);
-
-        editForm.setData({
-            title: post.title,
-            description: post.description,
-            activity_type: post.activity_type,
-            required_skills: post.required_skills,
-            department: post.department,
-            course_code: post.course_code || '',
-            section: post.section || '',
-            teammates_needed: post.teammates_needed,
-        });
-    }
-
-    function cancelEditing() {
-        setEditingPostId(null);
-        editForm.reset();
-        editForm.clearErrors();
-    }
-
-    function submitEdit(e: FormEvent) {
-        e.preventDefault();
-
-        if (editingPostId === null) return;
-
-        editForm.patch(`/collaboration/${editingPostId}`, {
-            preserveScroll: true,
-            onSuccess: () => {
-                setEditingPostId(null);
-                editForm.reset();
-            },
-        });
-    }
-
-    function closePost(postId: number) {
-        const confirmed = window.confirm(
-            'Are you sure you want to close this collaboration post? Other students will no longer be able to find or request to join it.'
-        );
-
-        if (!confirmed) return;
-
-        router.patch(
-            `/collaboration/${postId}/close`,
-            {},
-            { preserveScroll: true }
-        );
-    }
-
-    function sendCollaborationRequest(postId: number) {
-        router.post(
-            `/collaboration/${postId}/requests`,
-            { message: requestMessages[postId] || '' },
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    setRequestMessages((previous) => ({
-                        ...previous,
-                        [postId]: '',
-                    }));
-                },
-            }
-        );
-    }
-
-    function updateRequestStatus(
-        requestId: number,
-        status: 'accepted' | 'rejected'
-    ) {
-        router.patch(
-            `/collaboration-requests/${requestId}`,
-            { status },
-            { preserveScroll: true }
-        );
-    }
-
-    function cancelRequest(requestId: number) {
-        router.patch(
-            `/collaboration-requests/${requestId}/cancel`,
-            {},
-            { preserveScroll: true }
-        );
-    }
-
-    function inviteStudent(postId: number) {
-        router.post(
-            `/collaboration/${postId}/invitations`,
-            { student_id: inviteStudentIds[postId] || '' },
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    setInviteStudentIds((previous) => ({
-                        ...previous,
-                        [postId]: '',
-                    }));
-                },
-            }
-        );
-    }
-
-    function respondToInvitation(invitationId: number, action: 'accept' | 'decline') {
-        router.patch(
-            `/collaboration-invitations/${invitationId}/${action}`,
-            {},
-            { preserveScroll: true }
-        );
-    }
-
-    const selectClass =
-        'mt-1 w-full rounded border border-gray-300 bg-white p-2 text-black';
-
-    const optionClass = 'bg-white text-black';
-
-    const inputClass =
-        'mt-1 w-full rounded border border-gray-300 bg-white p-2 text-black placeholder-gray-500';
-
-    const filteredPosts = posts
-        .filter((post) => (
-            post.status === 'open' ||
-            post.user_id === currentUserId ||
-            post.accepted_requests?.some((request) => request.user_id === currentUserId)
-        ))
-        .filter((post) => {
-            const matchesActivity =
-                activityFilter === 'All' ||
-                post.activity_type === activityFilter;
-
-            const search = searchTerm.toLowerCase().trim();
-
-            const matchesSearch =
-                post.title.toLowerCase().includes(search) ||
-                post.required_skills.toLowerCase().includes(search) ||
-                post.department.toLowerCase().includes(search) ||
-                (post.course_code || '').toLowerCase().includes(search);
-
-            return matchesActivity && matchesSearch;
-        })
-        .sort((a, b) => {
-            if (sortOrder === 'newest') {
-                return new Date(b.created_at).getTime() -
-                    new Date(a.created_at).getTime();
-            }
-
-            return new Date(a.created_at).getTime() -
-                new Date(b.created_at).getTime();
-        });
+export default function CollaborationIndex(props: Props) {
+    const { view, counts, isAdmin } = props;
 
     return (
         <>
             <Head title="Student Collaboration Hub" />
 
-            <div className="p-6">
-                <h1 className="mb-6 text-2xl font-bold">
-                    Student Collaboration Hub
-                </h1>
+            <div className="flex flex-col gap-6 p-6">
+                <CollabHeader active={view} counts={counts} isAdmin={isAdmin} />
+                <CollabError />
 
-                {/* ERROR MESSAGES FROM REQUESTS, POSTS AND INVITATIONS */}
-                {(pageErrors.request || pageErrors.post || pageErrors.invite) && (
-                    <div className="mb-6 rounded border border-red-400 bg-red-50 p-3 text-red-700">
-                        {pageErrors.request || pageErrors.post || pageErrors.invite}
-                    </div>
-                )}
 
-                {/* MY INVITATIONS */}
-                {myInvitations.length > 0 && (
-                    <div className="mb-8 rounded-lg border p-6">
-                        <h2 className="mb-4 text-xl font-semibold">
-                            My Invitations
-                        </h2>
+                {view === 'browse' && <BrowseTab {...props} posts={props.posts as BrowsePost[]} />}
+                {view === 'mine' && <MineTab {...props} posts={props.posts as MyPost[]} />}
+                {view === 'invitations' && <InvitationsTab invitations={props.invitations} />}
+            </div>
+        </>
+    );
+}
 
-                        <div className="grid gap-3">
-                            {myInvitations.map((invitation) => (
-                                <div key={invitation.id} className="rounded border p-3">
-                                    <p className="font-medium">
-                                        {invitation.collaboration_post?.user?.name || 'Someone'} invited you to join
-                                        "{invitation.collaboration_post?.title}"
-                                    </p>
-                                    <p className="text-sm text-gray-500">
-                                        Activity: {invitation.collaboration_post?.activity_type}
-                                    </p>
+// ===== Tab 1: Find teammates =====
 
-                                    <div className="mt-3 flex gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() => respondToInvitation(invitation.id, 'accept')}
-                                            className="rounded bg-green-600 px-3 py-2 text-white hover:bg-green-700"
-                                        >
-                                            Accept
-                                        </button>
+function BrowseTab({ posts, filters, ...options }: FormOptions & { posts: BrowsePost[]; filters: Props['filters'] }) {
+    const [search, setSearch] = useState(filters.search ?? '');
+    const [showForm, setShowForm] = useState(false);
+    const [selectedId, setSelectedId] = useState<number | null>(null);
 
-                                        <button
-                                            type="button"
-                                            onClick={() => respondToInvitation(invitation.id, 'decline')}
-                                            className="rounded bg-red-600 px-3 py-2 text-white hover:bg-red-700"
-                                        >
-                                            Decline
-                                        </button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
+    // Read the post from the latest props, so its status updates after an action
+    const selected = posts.find((post) => post.id === selectedId) ?? null;
 
-                {/* CREATE POST */}
-                <div className="mb-8 rounded-lg border p-6">
-                    <h2 className="mb-6 text-xl font-semibold">
-                        Create Collaboration Post
-                    </h2>
+    function applyFilters(changes: Partial<Props['filters']>) {
+        const next = { ...filters, search, ...changes };
+        const query = Object.fromEntries(Object.entries(next).filter(([, value]) => value));
 
-                    <form onSubmit={submit} className="grid gap-4">
-                        <label className="font-medium">
-                            Post Title
-                            <input
-                                required
-                                className={inputClass}
-                                placeholder="Give your post a title"
-                                value={data.title}
-                                onChange={(e) => setData('title', e.target.value)}
-                            />
-                            {errors.title && <p className="text-red-500">{errors.title}</p>}
-                        </label>
+        router.get('/collaboration', query, { preserveState: true, preserveScroll: true, replace: true });
+    }
 
-                        <label className="font-medium">
-                            Description
-                            <textarea
-                                required
-                                className={inputClass}
-                                placeholder="Describe what you are working on and whom you are looking for"
-                                value={data.description}
-                                onChange={(e) => setData('description', e.target.value)}
-                            />
-                            {errors.description && <p className="text-red-500">{errors.description}</p>}
-                        </label>
+    function submitSearch(event: FormEvent) {
+        event.preventDefault();
+        applyFilters({});
+    }
 
-                        <label className="font-medium">
-                            Activity Type
-                            <select
-                                className={selectClass}
-                                value={data.activity_type}
-                                onChange={(e) => {
-                                    setData('activity_type', e.target.value);
-
-                                    if (!['Assignment', 'Course Project'].includes(e.target.value)) {
-                                        setData('section', '');
-                                    }
-                                }}
-                            >
-                                {activityTypes.map((type) => (
-                                    <option className={optionClass} key={type} value={type}>
-                                        {type}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-
-                        <label className="font-medium">
-                            Required Skills
-                            <input
-                                required
-                                className={inputClass}
-                                placeholder="e.g. Laravel, React, Python, UI Design"
-                                value={data.required_skills}
-                                onChange={(e) => setData('required_skills', e.target.value)}
-                            />
-                            {errors.required_skills && <p className="text-red-500">{errors.required_skills}</p>}
-                        </label>
-
-                        <label className="font-medium">
-                            Department
-                            <select
-                                className={selectClass}
-                                value={data.department}
-                                onChange={(e) => setData('department', e.target.value)}
-                            >
-                                {departments.map((department) => (
-                                    <option className={optionClass} key={department} value={department}>
-                                        {department}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-
-                        <label className="font-medium">
-                            Course Code (Optional)
-                            <input
-                                className={inputClass}
-                                placeholder="e.g. CSE470"
-                                value={data.course_code}
-                                onChange={(e) => setData('course_code', e.target.value)}
-                            />
-                            {errors.course_code && <p className="text-red-500">{errors.course_code}</p>}
-                        </label>
-
-                        {['Assignment', 'Course Project'].includes(data.activity_type) && (
-                            <label className="font-medium">
-                                Section *
-                                <input
-                                    className={inputClass}
-                                    placeholder="e.g. 01"
-                                    value={data.section}
-                                    onChange={(e) => setData('section', e.target.value)}
-                                />
-                                {errors.section && <p className="text-red-500">{errors.section}</p>}
-                            </label>
-                        )}
-
-                        <label className="font-medium">
-                            How many additional teammates are you looking for?
-                            <input
-                                required
-                                type="number"
-                                min="1"
-                                className={inputClass}
-                                value={data.teammates_needed}
-                                onChange={(e) => setData('teammates_needed', Number(e.target.value))}
-                            />
-                            <span className="mt-1 block text-sm font-normal text-gray-500">
-                                Enter the number of people you want to join your team.
-                            </span>
-                            {errors.teammates_needed && <p className="text-red-500">{errors.teammates_needed}</p>}
-                        </label>
-
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
-                        >
-                            {processing ? 'Publishing...' : 'Publish Post'}
-                        </button>
-                    </form>
-                </div>
-
-                {/* SEARCH AND FILTERS */}
-                <h2 className="mb-4 text-xl font-semibold">
-                    Available Collaboration Posts
-                </h2>
-
-                <label className="mb-4 block font-medium">
-                    Search Posts
-                    <input
-                        type="text"
-                        className={inputClass}
-                        placeholder="Search by title, skills, department, or course"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </label>
-
-                <button
-                    type="button"
-                    className="mb-4 rounded bg-gray-200 px-3 py-2 text-black"
-                    onClick={() => setSearchTerm('')}
-                >
-                    Clear Search
-                </button>
-
-                <label className="mb-4 block font-medium">
-                    Filter by Activity Type
-                    <select
-                        className={selectClass}
-                        value={activityFilter}
-                        onChange={(e) => setActivityFilter(e.target.value)}
-                    >
-                        <option value="All">All Activities</option>
-                        {activityTypes.map((type) => (
-                            <option key={type} value={type}>{type}</option>
+    return (
+        <>
+            {/* ===== Filters ===== */}
+            <div className="flex flex-wrap items-end gap-3 border-b pb-5">
+                <div className="grid gap-1">
+                    <Label htmlFor="activity">Activity</Label>
+                    <select id="activity" className={selectClass} value={filters.activity ?? ''} onChange={(e) => applyFilters({ activity: e.target.value })}>
+                        <option value="">All activities</option>
+                        {options.activityTypes.map((type) => (
+                            <option key={type} value={type}>
+                                {type}
+                            </option>
                         ))}
                     </select>
-                </label>
-
-                <label className="mb-4 block font-medium">
-                    Sort By
-                    <select
-                        className={selectClass}
-                        value={sortOrder}
-                        onChange={(e) => setSortOrder(e.target.value)}
-                    >
-                        <option value="newest">Newest First</option>
-                        <option value="oldest">Oldest First</option>
+                </div>
+                <div className="grid gap-1">
+                    <Label htmlFor="department">Department</Label>
+                    <select id="department" className={selectClass} value={filters.department ?? ''} onChange={(e) => applyFilters({ department: e.target.value })}>
+                        <option value="">All departments</option>
+                        {options.departments.map((department) => (
+                            <option key={department} value={department}>
+                                {department}
+                            </option>
+                        ))}
                     </select>
-                </label>
+                </div>
+                <div className="grid gap-1">
+                    <Label htmlFor="sort">Sort by</Label>
+                    <select id="sort" className={selectClass} value={filters.sort ?? 'newest'} onChange={(e) => applyFilters({ sort: e.target.value === 'newest' ? '' : e.target.value })}>
+                        <option value="newest">Newest first</option>
+                        <option value="oldest">Oldest first</option>
+                    </select>
+                </div>
+                <form onSubmit={submitSearch} className="flex gap-2">
+                    <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Title, skill or course code..." className="w-60" />
+                    <Button type="submit" variant="outline">
+                        <Search /> Search
+                    </Button>
+                </form>
 
-                {/* POSTS */}
-                {filteredPosts.length === 0 ? (
-                    <p className="py-4 text-center text-gray-500">
-                        No collaboration posts found.
+                <div className="ml-auto flex items-center gap-4">
+                    <span className="text-sm text-muted-foreground">Showing {posts.length} open posts</span>
+                    {!showForm && (
+                        <Button onClick={() => setShowForm(true)} className="bg-brand text-brand-foreground hover:bg-brand/90">
+                            <Plus /> Create post
+                        </Button>
+                    )}
+                </div>
+            </div>
+
+            {showForm && (
+                <section className="rounded-xl border bg-card p-5 shadow-sm">
+                    <h2 className="mb-4 text-lg font-semibold">Create a collaboration post</h2>
+                    <CollabPostForm {...options} onDone={() => setShowForm(false)} />
+                </section>
+            )}
+
+            {/* ===== Post cards ===== */}
+            {posts.length === 0 ? (
+                <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">No open posts match your search.</p>
+            ) : (
+                <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                    {posts.map((post) => (
+                        <article key={post.id} className="flex flex-col gap-3 rounded-xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <ActivityBadge activity={post.activity_type} />
+                                {post.is_mine ? (
+                                    <span className="rounded-full bg-gold px-2.5 py-0.5 text-xs font-semibold text-gold-foreground">Your post</span>
+                                ) : post.is_invited ? (
+                                    <span className="rounded-full bg-gold px-2.5 py-0.5 text-xs font-semibold text-gold-foreground">Invited</span>
+                                ) : (
+                                    post.my_request && <RequestBadge status={post.my_request.status} />
+                                )}
+                            </div>
+
+                            <div>
+                                <h2 className="text-lg leading-snug font-semibold">{post.title}</h2>
+                                <p className="text-sm text-muted-foreground">{postMeta(post)}</p>
+                            </div>
+
+                            <p className="line-clamp-3 text-sm">{post.description}</p>
+                            <SkillChips skills={post.required_skills} />
+
+                            <div className="mt-auto grid gap-3 border-t pt-3">
+                                <TeamProgress accepted={post.accepted_count} needed={post.teammates_needed} />
+                                <p className="text-xs text-muted-foreground">
+                                    Posted by {post.owner_name ?? 'Unknown'} · {formatDate(post.created_at)}
+                                </p>
+                                {post.is_mine ? (
+                                    <Button variant="outline" className="border-brand/40 text-brand hover:bg-brand-soft" asChild>
+                                        <Link href="/collaboration?view=mine">Manage my post</Link>
+                                    </Button>
+                                ) : (
+                                    <Button variant="outline" className="border-brand/40 text-brand hover:bg-brand-soft" onClick={() => setSelectedId(post.id)}>
+                                        Details &amp; join
+                                    </Button>
+                                )}
+                            </div>
+                        </article>
+                    ))}
+                </div>
+            )}
+
+            {/* ===== Post details and join request ===== */}
+            <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelectedId(null)}>
+                {selected && (
+                    <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+                        <DialogHeader>
+                            <DialogTitle>{selected.title}</DialogTitle>
+                            <DialogDescription>
+                                {selected.activity_type} · {postMeta(selected)}
+                            </DialogDescription>
+                        </DialogHeader>
+
+                        <CollabError />
+
+                        <p className="text-sm whitespace-pre-line">{selected.description}</p>
+                        <SkillChips skills={selected.required_skills} />
+                        <TeamProgress accepted={selected.accepted_count} needed={selected.teammates_needed} />
+                        <MemberList members={selected.members} ownerName={selected.owner_name} ownerDepartment={selected.owner_department} />
+
+                        <JoinArea post={selected} />
+
+                        <button type="button" onClick={() => reportPost(selected.id)} className="flex items-center gap-1 self-start text-xs text-muted-foreground hover:text-destructive">
+                            <Flag className="size-3" /> Report this post
+                        </button>
+                    </DialogContent>
+                )}
+            </Dialog>
+        </>
+    );
+}
+
+// What the student can do on someone else's post
+function JoinArea({ post }: { post: BrowsePost }) {
+    const [message, setMessage] = useState('');
+    const { errors } = usePage().props as unknown as { errors: Record<string, string> };
+
+    function send() {
+        router.post(`/collaboration/${post.id}/requests`, { message }, { preserveScroll: true, onSuccess: () => setMessage('') });
+    }
+
+    function cancel(requestId: number) {
+        if (!window.confirm('Cancel your request to join this team?')) return;
+
+        router.patch(`/collaboration-requests/${requestId}/cancel`, {}, { preserveScroll: true });
+    }
+
+    if (post.is_invited) {
+        return (
+            <p className="rounded-md border border-dashed p-3 text-sm">
+                You are invited to this team.{' '}
+                <Link href="/collaboration?view=invitations" className="font-medium text-brand underline">
+                    Answer the invitation
+                </Link>
+            </p>
+        );
+    }
+
+    if (post.my_request) {
+        return (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted p-3 text-sm">
+                <span className="flex items-center gap-2">
+                    Your request: <RequestBadge status={post.my_request.status} />
+                </span>
+                {post.my_request.status === 'pending' && (
+                    <Button size="sm" variant="outline" onClick={() => cancel(post.my_request!.id)}>
+                        Cancel request
+                    </Button>
+                )}
+            </div>
+        );
+    }
+
+    if (!post.can_request) return null;
+
+    return (
+        <div className="grid gap-2 border-t pt-4">
+            <Label htmlFor="join-message">Message to the post owner (optional)</Label>
+            <textarea
+                id="join-message"
+                rows={3}
+                maxLength={500}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="Introduce yourself and the skills you bring"
+                className="rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs"
+            />
+            {errors.message && <p className="text-sm text-destructive">{errors.message}</p>}
+            <Button onClick={send} className="bg-brand text-brand-foreground hover:bg-brand/90">
+                Send join request
+            </Button>
+        </div>
+    );
+}
+
+// ===== Tab 2: My posts & teams =====
+
+function MineTab({ posts, myRequests, ...options }: FormOptions & { posts: MyPost[]; myRequests: MyRequest[] }) {
+    const owned = posts.filter((post) => post.is_mine);
+    const joined = posts.filter((post) => !post.is_mine);
+    const [editingId, setEditingId] = useState<number | null>(null);
+    const editing = owned.find((post) => post.id === editingId) ?? null;
+
+    function cancelRequest(requestId: number) {
+        if (!window.confirm('Cancel your request to join this team?')) return;
+
+        router.patch(`/collaboration-requests/${requestId}/cancel`, {}, { preserveScroll: true });
+    }
+
+    return (
+        <>
+            <section className="grid gap-4">
+                <h2 className="text-lg font-semibold">My posts</h2>
+                {owned.length === 0 ? (
+                    <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                        You have not created a post yet.{' '}
+                        <Link href="/collaboration" className="font-medium text-brand underline">
+                            Create one in Find teammates
+                        </Link>
                     </p>
                 ) : (
-                    <div className="grid gap-4">
-                        {filteredPosts.map((post) => {
-                            const isOwner = post.user_id === currentUserId;
+                    owned.map((post) => <OwnedPostCard key={post.id} post={post} onEdit={() => setEditingId(post.id)} />)
+                )}
+            </section>
 
-                            const myRequest = post.collaboration_requests?.find(
-                                (request) => request.user_id === currentUserId
-                            );
+            <section className="grid gap-4">
+                <h2 className="text-lg font-semibold">Teams I joined</h2>
+                {joined.length === 0 ? (
+                    <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">You have not joined a team yet.</p>
+                ) : (
+                    joined.map((post) => (
+                        <article key={post.id} className="grid gap-3 rounded-xl border bg-card p-5 shadow-sm">
+                            <PostHeading post={post} />
+                            <TeamProgress accepted={post.accepted_count} needed={post.teammates_needed} />
+                            <MemberList members={post.members} ownerName={post.owner_name} ownerDepartment={post.owner_department} ownerEmail={post.owner_email} />
+                        </article>
+                    ))
+                )}
+            </section>
 
-                            const acceptedMembers = post.accepted_requests || [];
-                            const acceptedCount = acceptedMembers.length;
-                            const isEditing = editingPostId === post.id;
+            {myRequests.length > 0 && (
+                <section className="grid gap-3">
+                    <h2 className="text-lg font-semibold">My join requests</h2>
+                    {myRequests.map((request) => (
+                        <div key={request.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 shadow-sm">
+                            <div>
+                                <p className="font-medium">{request.post_title}</p>
+                                <p className="text-sm text-muted-foreground">
+                                    {request.activity_type} · by {request.owner_name ?? 'Unknown'} · sent {formatDate(request.created_at)}
+                                </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <RequestBadge status={request.status} />
+                                {request.status === 'pending' && (
+                                    <Button size="sm" variant="outline" onClick={() => cancelRequest(request.id)}>
+                                        Cancel
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
+                    ))}
+                </section>
+            )}
 
-                            return (
-                                <div key={post.id} className="rounded-lg border p-5">
-                                    {isEditing ? (
-                                        /* EDIT POST FORM */
-                                        <form onSubmit={submitEdit} className="grid gap-4">
-                                            <h3 className="text-xl font-semibold">
-                                                Edit Collaboration Post
-                                            </h3>
+            <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditingId(null)}>
+                {editing && (
+                    <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+                        <DialogHeader>
+                            <DialogTitle>Edit post</DialogTitle>
+                            <DialogDescription>Changes are visible to everyone right away.</DialogDescription>
+                        </DialogHeader>
+                        <CollabPostForm {...options} post={editing} onDone={() => setEditingId(null)} />
+                    </DialogContent>
+                )}
+            </Dialog>
+        </>
+    );
+}
 
-                                            <label className="font-medium">
-                                                Post Title
-                                                <input
-                                                    required
-                                                    className={inputClass}
-                                                    value={editForm.data.title}
-                                                    onChange={(e) => editForm.setData('title', e.target.value)}
-                                                />
-                                                {editForm.errors.title && <p className="text-red-500">{editForm.errors.title}</p>}
-                                            </label>
+function OwnedPostCard({ post, onEdit }: { post: MyPost; onEdit: () => void }) {
+    const [studentId, setStudentId] = useState('');
+    const [showInvite, setShowInvite] = useState(false);
+    const canChange = post.status === 'open' || post.status === 'full';
+    const pending = post.requests.filter((request) => request.status === 'pending');
+    const rejected = post.requests.filter((request) => request.status === 'rejected');
+    const isFull = post.accepted_count >= post.teammates_needed;
 
-                                            <label className="font-medium">
-                                                Description
-                                                <textarea
-                                                    required
-                                                    className={inputClass}
-                                                    value={editForm.data.description}
-                                                    onChange={(e) => editForm.setData('description', e.target.value)}
-                                                />
-                                                {editForm.errors.description && <p className="text-red-500">{editForm.errors.description}</p>}
-                                            </label>
+    function answer(requestId: number, status: 'accepted' | 'rejected') {
+        router.patch(`/collaboration-requests/${requestId}`, { status }, { preserveScroll: true });
+    }
 
-                                            <label className="font-medium">
-                                                Activity Type
-                                                <select
-                                                    className={selectClass}
-                                                    value={editForm.data.activity_type}
-                                                    onChange={(e) => {
-                                                        editForm.setData('activity_type', e.target.value);
+    function close() {
+        if (!window.confirm(`Close "${post.title}"? Nobody can join after this, and pending requests are rejected.`)) return;
 
-                                                        if (!['Assignment', 'Course Project'].includes(e.target.value)) {
-                                                            editForm.setData('section', '');
-                                                        }
-                                                    }}
-                                                >
-                                                    {activityTypes.map((type) => (
-                                                        <option key={type} value={type}>{type}</option>
-                                                    ))}
-                                                </select>
-                                            </label>
+        router.patch(`/collaboration/${post.id}/close`, {}, { preserveScroll: true });
+    }
 
-                                            <label className="font-medium">
-                                                Required Skills
-                                                <input
-                                                    required
-                                                    className={inputClass}
-                                                    value={editForm.data.required_skills}
-                                                    onChange={(e) => editForm.setData('required_skills', e.target.value)}
-                                                />
-                                                {editForm.errors.required_skills && <p className="text-red-500">{editForm.errors.required_skills}</p>}
-                                            </label>
+    function invite(event: FormEvent) {
+        event.preventDefault();
+        router.post(`/collaboration/${post.id}/invitations`, { student_id: studentId }, { preserveScroll: true, onSuccess: () => setStudentId('') });
+    }
 
-                                            <label className="font-medium">
-                                                Department
-                                                <select
-                                                    className={selectClass}
-                                                    value={editForm.data.department}
-                                                    onChange={(e) => editForm.setData('department', e.target.value)}
-                                                >
-                                                    {departments.map((department) => (
-                                                        <option key={department} value={department}>{department}</option>
-                                                    ))}
-                                                </select>
-                                            </label>
-
-                                            <label className="font-medium">
-                                                Course Code (Optional)
-                                                <input
-                                                    className={inputClass}
-                                                    value={editForm.data.course_code}
-                                                    onChange={(e) => editForm.setData('course_code', e.target.value)}
-                                                />
-                                                {editForm.errors.course_code && <p className="text-red-500">{editForm.errors.course_code}</p>}
-                                            </label>
-
-                                            {['Assignment', 'Course Project'].includes(editForm.data.activity_type) && (
-                                                <label className="font-medium">
-                                                    Section *
-                                                    <input
-                                                        className={inputClass}
-                                                        value={editForm.data.section}
-                                                        onChange={(e) => editForm.setData('section', e.target.value)}
-                                                    />
-                                                    {editForm.errors.section && <p className="text-red-500">{editForm.errors.section}</p>}
-                                                </label>
-                                            )}
-
-                                            <label className="font-medium">
-                                                Additional Teammates Needed
-                                                <input
-                                                    required
-                                                    type="number"
-                                                    min={Math.max(1, acceptedCount)}
-                                                    className={inputClass}
-                                                    value={editForm.data.teammates_needed}
-                                                    onChange={(e) => editForm.setData('teammates_needed', Number(e.target.value))}
-                                                />
-                                                {editForm.errors.teammates_needed && <p className="text-red-500">{editForm.errors.teammates_needed}</p>}
-                                            </label>
-
-                                            
-
-                                            <div className="flex flex-wrap gap-2">
-                                                <button
-                                                    type="submit"
-                                                    disabled={editForm.processing}
-                                                    className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
-                                                >
-                                                    {editForm.processing ? 'Saving...' : 'Save Changes'}
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    onClick={cancelEditing}
-                                                    className="rounded bg-gray-300 px-4 py-2 text-black hover:bg-gray-400"
-                                                >
-                                                    Cancel
-                                                </button>
-                                            </div>
-                                        </form>
-                                    ) : (
-                                        <>
-                                            <h3 className="text-xl font-semibold">{post.title}</h3>
-
-                                            <p className="mt-2">{post.description}</p>
-                                            <p>Activity: {post.activity_type}</p>
-                                            <p>Required Skills: {post.required_skills}</p>
-                                            <p>Department: {post.department}</p>
-
-                                            {post.course_code && <p>Course: {post.course_code}</p>}
-                                            {post.section && <p>Section: {post.section}</p>}
-
-                                            <p>
-                                                Additional Teammates Needed: {post.teammates_needed}
-                                            </p>
-
-                                            <p className="mt-2 font-semibold">
-                                                Team Capacity: {acceptedCount} / {post.teammates_needed} additional members
-                                            </p>
-
-                                            <div className="mt-3">
-                                                <h4 className="font-semibold">Accepted Team Members</h4>
-
-                                                {acceptedMembers.length > 0 ? (
-                                                    <ul className="mt-1 list-inside list-disc">
-                                                        {acceptedMembers.map((member) => (
-                                                            <li key={member.id}>
-                                                                {member.user?.name || 'Unknown'}
-                                                            </li>
-                                                        ))}
-                                                    </ul>
-                                                ) : (
-                                                    <p className="text-sm text-gray-500">
-                                                        No teammates have joined yet.
-                                                    </p>
-                                                )}
-                                            </div>
-
-                                            <p className="mt-2">
-                                                Status:{' '}
-                                                <span className="font-semibold capitalize">
-                                                    {post.status}
-                                                </span>
-                                            </p>
-
-                                            <p>Posted by: {post.user?.name || 'Unknown'}</p>
-
-                                            {/* OWNER ACTIONS */}
-                                            {isOwner && (
-                                                <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
-                                                    {post.status === 'open' && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => startEditing(post)}
-                                                            className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-                                                        >
-                                                            Edit Post
-                                                        </button>
-                                                    )}
-
-                                                    {(post.status === 'open' || post.status === 'full') && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => closePost(post.id)}
-                                                            className="rounded bg-red-600 px-4 py-2 text-white hover:bg-red-700"
-                                                        >
-                                                            Close Post
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            )}
-
-                                            {/* STUDENT REQUEST AREA */}
-                                            {!isOwner && post.status === 'open' && (
-                                                <div className="mt-4 border-t pt-4">
-                                                    {myRequest && myRequest.status !== 'cancelled' ? (
-                                                        <div>
-                                                            <p className="font-medium">
-                                                                Your Request Status:{' '}
-                                                                <span className="capitalize">{myRequest.status}</span>
-                                                            </p>
-
-                                                            {myRequest.status === 'pending' && (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => cancelRequest(myRequest.id)}
-                                                                    className="mt-2 rounded bg-gray-300 px-3 py-2 text-black hover:bg-gray-400"
-                                                                >
-                                                                    Cancel Request
-                                                                </button>
-                                                            )}
-                                                        </div>
-                                                    ) : (
-                                                        <div>
-                                                            <label className="block font-medium">
-                                                                Message to Post Owner (Optional)
-                                                                <textarea
-                                                                    className={inputClass}
-                                                                    placeholder="Introduce yourself or explain why you want to join..."
-                                                                    value={requestMessages[post.id] || ''}
-                                                                    onChange={(e) =>
-                                                                        setRequestMessages((previous) => ({
-                                                                            ...previous,
-                                                                            [post.id]: e.target.value,
-                                                                        }))
-                                                                    }
-                                                                />
-                                                            </label>
-
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => sendCollaborationRequest(post.id)}
-                                                                className="mt-3 rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-                                                            >
-                                                                Send Request
-                                                            </button>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            )}
-
-                                            {/* OWNER: INVITE A STUDENT */}
-                                            {isOwner && post.status === 'open' && (
-                                                <div className="mt-5 border-t pt-4">
-                                                    <h4 className="mb-3 text-lg font-semibold">
-                                                        Invite a Student
-                                                    </h4>
-
-                                                    <div className="flex flex-wrap gap-2">
-                                                        <input
-                                                            className={inputClass + ' max-w-xs'}
-                                                            placeholder="Student ID, e.g. 21101234"
-                                                            value={inviteStudentIds[post.id] || ''}
-                                                            onChange={(e) =>
-                                                                setInviteStudentIds((previous) => ({
-                                                                    ...previous,
-                                                                    [post.id]: e.target.value,
-                                                                }))
-                                                            }
-                                                        />
-
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => inviteStudent(post.id)}
-                                                            className="mt-1 rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-                                                        >
-                                                            Send Invitation
-                                                        </button>
-                                                    </div>
-
-                                                    {post.invitations?.length > 0 && (
-                                                        <ul className="mt-3 list-inside list-disc text-sm">
-                                                            {post.invitations.map((invitation) => (
-                                                                <li key={invitation.id}>
-                                                                    {invitation.user?.name || 'Unknown'}:{' '}
-                                                                    <span className="capitalize">{invitation.status}</span>
-                                                                </li>
-                                                            ))}
-                                                        </ul>
-                                                    )}
-                                                </div>
-                                            )}
-
-                                            {/* OWNER REQUEST MANAGEMENT */}
-                                            {isOwner && (
-                                                <div className="mt-5 border-t pt-4">
-                                                    <h4 className="mb-3 text-lg font-semibold">
-                                                        Collaboration Requests
-                                                    </h4>
-
-                                                    {post.collaboration_requests?.some((request) => request.status !== 'cancelled') ? (
-                                                        <div className="grid gap-3">
-                                                            {post.collaboration_requests
-                                                                .filter((request) => request.status !== 'cancelled')
-                                                                .map((request) => (
-                                                                <div key={request.id} className="rounded border p-3">
-                                                                    <p className="font-medium">
-                                                                        Applicant: {request.user?.name || 'Unknown'}
-                                                                    </p>
-
-                                                                    <p>
-                                                                        Message: {request.message || 'No message provided'}
-                                                                    </p>
-
-                                                                    <p>
-                                                                        Status:{' '}
-                                                                        <span className="capitalize">{request.status}</span>
-                                                                    </p>
-
-                                                                    {request.status === 'pending' && (
-                                                                        <div className="mt-3 flex gap-2">
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() => updateRequestStatus(request.id, 'accepted')}
-                                                                                disabled={
-                                                                                    post.status !== 'open' ||
-                                                                                    acceptedCount >= post.teammates_needed
-                                                                                }
-                                                                                className="rounded bg-green-600 px-3 py-2 text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
-                                                                            >
-                                                                                Accept
-                                                                            </button>
-
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() => updateRequestStatus(request.id, 'rejected')}
-                                                                                className="rounded bg-red-600 px-3 py-2 text-white hover:bg-red-700"
-                                                                            >
-                                                                                Reject
-                                                                            </button>
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    ) : (
-                                                        <p className="text-gray-500">
-                                                            No collaboration requests yet.
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </>
-                                    )}
-                                </div>
-                            );
-                        })}
+    return (
+        <article className={`grid gap-4 rounded-xl border bg-card p-5 shadow-sm ${post.status === 'removed' ? 'border-destructive' : ''}`}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <PostHeading post={post} />
+                {canChange && (
+                    <div className="flex gap-2">
+                        <Button size="sm" variant="outline" onClick={onEdit}>
+                            Edit
+                        </Button>
+                        <Button size="sm" variant="outline" className="text-destructive" onClick={close}>
+                            Close post
+                        </Button>
                     </div>
                 )}
             </div>
-        </>
+
+            {post.status === 'removed' && <p className="text-sm text-destructive">An admin removed this post after a student report. Nobody can see or join it.</p>}
+            {post.status === 'full' && <p className="text-sm text-muted-foreground">Your team is full. To take more members, edit the post and raise the number of teammates.</p>}
+
+            <TeamProgress accepted={post.accepted_count} needed={post.teammates_needed} />
+            <MemberList members={post.members} />
+
+            {/* ===== Join requests ===== */}
+            {canChange && (
+                <div className="grid gap-2 border-t pt-4">
+                    <h3 className="font-semibold">Join requests {pending.length > 0 && `(${pending.length})`}</h3>
+                    {pending.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">No requests waiting.</p>
+                    ) : (
+                        pending.map((request) => (
+                            <div key={request.id} className="flex flex-wrap items-start justify-between gap-3 rounded-lg bg-muted p-3">
+                                <div className="text-sm">
+                                    <p className="font-medium">
+                                        {request.name} <span className="font-normal text-muted-foreground">· {request.student_id} · {request.department}</span>
+                                    </p>
+                                    <p className="mt-1">{request.message || 'No message.'}</p>
+                                </div>
+                                <div className="flex gap-2">
+                                    <Button
+                                        size="sm"
+                                        disabled={isFull}
+                                        title={isFull ? 'Your team is full' : undefined}
+                                        onClick={() => answer(request.id, 'accepted')}
+                                        className="bg-brand text-brand-foreground hover:bg-brand/90"
+                                    >
+                                        Accept
+                                    </Button>
+                                    <Button size="sm" variant="outline" onClick={() => answer(request.id, 'rejected')}>
+                                        Reject
+                                    </Button>
+                                </div>
+                            </div>
+                        ))
+                    )}
+                    {rejected.length > 0 && <p className="text-xs text-destructive">Rejected: {rejected.map((request) => request.name).join(', ')}</p>}
+                </div>
+            )}
+
+            {/* ===== Invitations ===== */}
+            {post.status === 'open' && (
+                <div className="grid gap-2 border-t pt-4">
+                    {/* Optional: for a classmate you already know, so they do not have to search for the post */}
+                    {!showInvite && post.invitations.length === 0 ? (
+                        <button type="button" onClick={() => setShowInvite(true)} className="flex items-center gap-1 self-start text-sm text-brand hover:underline">
+                            <UserPlus className="size-4" /> Already know someone? Invite them by Student ID
+                        </button>
+                    ) : (
+                        <h3 className="font-semibold">Invite someone you know</h3>
+                    )}
+                    {(showInvite || post.invitations.length > 0) && (
+                    <form onSubmit={invite} className="flex flex-wrap gap-2">
+                        <Input value={studentId} onChange={(e) => setStudentId(e.target.value)} placeholder="Student ID, e.g. 21101234" className="w-60" />
+                        <Button type="submit" variant="outline" className="border-brand/40 text-brand hover:bg-brand-soft">
+                            <UserPlus /> Send invitation
+                        </Button>
+                    </form>
+                    )}
+                    {post.invitations.length > 0 && (
+                        <ul className="grid gap-1 text-sm">
+                            {post.invitations.map((invitation) => (
+                                <li key={invitation.id} className="flex items-center gap-2">
+                                    {invitation.name} <span className="text-muted-foreground">({invitation.student_id})</span>
+                                    <RequestBadge status={invitation.status} />
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            )}
+        </article>
+    );
+}
+
+// ===== Tab 3: Invitations =====
+
+function InvitationsTab({ invitations }: { invitations: Invitation[] }) {
+    function respond(invitationId: number, action: 'accept' | 'decline') {
+        router.patch(`/collaboration-invitations/${invitationId}/${action}`, {}, { preserveScroll: true });
+    }
+
+    if (invitations.length === 0) {
+        return <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">You have no invitations right now.</p>;
+    }
+
+    return (
+        <div className="grid gap-4 lg:grid-cols-2">
+            {invitations.map(({ id, post }) => (
+                <article key={id} className="grid gap-3 rounded-xl border bg-card p-5 shadow-sm">
+                    <p className="text-sm text-muted-foreground">
+                        <span className="font-medium text-foreground">{post.owner_name}</span> invited you to join
+                    </p>
+                    <PostHeading post={post} />
+                    <p className="line-clamp-3 text-sm">{post.description}</p>
+                    <SkillChips skills={post.required_skills} />
+                    <TeamProgress accepted={post.accepted_count} needed={post.teammates_needed} />
+                    <div className="flex gap-2 border-t pt-3">
+                        <Button onClick={() => respond(id, 'accept')} className="bg-brand text-brand-foreground hover:bg-brand/90">
+                            Accept and join
+                        </Button>
+                        <Button variant="outline" onClick={() => respond(id, 'decline')}>
+                            Decline
+                        </Button>
+                    </div>
+                </article>
+            ))}
+        </div>
+    );
+}
+
+// ===== Small shared pieces =====
+
+function PostHeading({ post }: { post: PostCard }) {
+    return (
+        <div className="grid gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+                <ActivityBadge activity={post.activity_type} />
+                <PostStatusBadge status={post.status} />
+            </div>
+            <h3 className="text-lg leading-snug font-semibold">{post.title}</h3>
+            <p className="text-sm text-muted-foreground">
+                {postMeta(post)} · posted {formatDate(post.created_at)}
+            </p>
+        </div>
+    );
+}
+
+// The owner and the members. Emails are shown only to the owner and team members.
+function MemberList({ members, ownerName, ownerDepartment, ownerEmail }: { members: Member[]; ownerName?: string | null; ownerDepartment?: string | null; ownerEmail?: string | null }) {
+    return (
+        <div className="grid gap-2">
+            <h4 className="flex items-center gap-2 text-sm font-semibold">
+                <Users className="size-4 text-brand" /> Team
+            </h4>
+            <ul className="grid gap-1 text-sm">
+                {ownerName && (
+                    <li className="flex flex-wrap items-center gap-x-2">
+                        <span className="font-medium">{ownerName}</span>
+                        <span className="rounded-full bg-gold px-2 text-xs font-semibold text-gold-foreground">Owner</span>
+                        {ownerDepartment && <span className="text-muted-foreground">{ownerDepartment}</span>}
+                        {ownerEmail && <EmailLink email={ownerEmail} />}
+                    </li>
+                )}
+                {members.map((member) => (
+                    <li key={member.id} className="flex flex-wrap items-center gap-x-2">
+                        <span className="font-medium">{member.name}</span>
+                        {member.department && <span className="text-muted-foreground">{member.department}</span>}
+                        {member.email && <EmailLink email={member.email} />}
+                    </li>
+                ))}
+                {members.length === 0 && <li className="text-muted-foreground">No teammates have joined yet.</li>}
+            </ul>
+        </div>
+    );
+}
+
+function EmailLink({ email }: { email: string }) {
+    return (
+        <a href={`mailto:${email}`} className="flex items-center gap-1 text-brand hover:underline">
+            <Mail className="size-3.5" /> {email}
+        </a>
     );
 }
