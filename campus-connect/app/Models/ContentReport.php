@@ -26,6 +26,12 @@ class ContentReport extends Model
         'status',
     ];
 
+    // Number of reports waiting for an admin (shown as a counter on the Reports tab)
+    public static function pendingCount(): int
+    {
+        return static::where('status', 'pending')->count();
+    }
+
     // The student who reported
     public function user()
     {
