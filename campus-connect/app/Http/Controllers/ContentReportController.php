@@ -137,6 +137,10 @@ class ContentReportController extends Controller
                     'admin_feedback' => 'Removed by an admin after a student report.',
                     'published_at' => null,
                 ]);
+            } elseif ($target instanceof Reply && $target->is_accepted) {
+                // A hidden accepted answer is no longer the answer: the question opens again
+                $target->update(['is_hidden' => true, 'is_accepted' => false]);
+                $target->question?->update(['status' => 'open']);
             } else {
                 $target->update(['is_hidden' => true]);
             }

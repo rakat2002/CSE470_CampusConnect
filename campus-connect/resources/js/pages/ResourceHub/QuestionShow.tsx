@@ -1,25 +1,24 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { ArrowLeft, CheckCircle2, Flag } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { PageError, ResourceHubNav, useReport } from '@/components/resource-hub-nav';
+import { CourseBadge, formatDate, HiddenBadge, HubError, HubHeader, QuestionStatusBadge, reportContent } from '@/components/resource-hub-ui';
 import { Button } from '@/components/ui/button';
 
 interface Reply {
     id: number;
-    user_id: number;
     content: string;
     is_accepted: boolean;
     is_hidden: boolean;
     created_at: string;
-    user: {
-        name: string;
-        department: string;
-    };
+    author_name: string | null;
+    author_department: string | null;
+    is_mine: boolean;
+    can_accept: boolean;
 }
 
 interface Props {
     question: {
         id: number;
-        user_id: number;
         title: string;
         details: string;
         course_code: string;
@@ -27,176 +26,152 @@ interface Props {
         status: string;
         is_hidden: boolean;
         created_at: string;
-        user: {
-            name: string;
-            department: string;
-        };
-        replies: Reply[];
+        owner_name: string | null;
+        owner_department: string | null;
+        is_mine: boolean;
     };
-    currentUserId: number;
-    isOwner: boolean;
+    replies: Reply[];
     isAdmin: boolean;
+    reportCount: number;
 }
 
-const textareaClass = 'w-full rounded-md border border-input bg-white p-2 text-sm text-black';
-
-export default function QuestionShow({ question, currentUserId, isOwner, isAdmin }: Props) {
-    const { report, isReported } = useReport();
+export default function QuestionShow({ question, replies, isAdmin, reportCount }: Props) {
     const replyForm = useForm({ content: '' });
 
-    const hasAccepted = question.replies.some((reply) => reply.is_accepted);
-
-    function sendReply(e: FormEvent) {
-        e.preventDefault();
-        replyForm.post(`/questions/${question.id}/replies`, {
-            preserveScroll: true,
-            onSuccess: () => replyForm.reset(),
-        });
+    function sendReply(event: FormEvent) {
+        event.preventDefault();
+        replyForm.post(`/questions/${question.id}/replies`, { preserveScroll: true, onSuccess: () => replyForm.reset() });
     }
 
     function accept(replyId: number) {
         if (!window.confirm('Mark this reply as the accepted answer? This cannot be changed.')) return;
+
         router.patch(`/replies/${replyId}/accept`, {}, { preserveScroll: true });
+    }
+
+    function toggleQuestion() {
+        router.patch(`/questions/${question.id}/toggle-hidden`, {}, { preserveScroll: true });
+    }
+
+    function toggleReply(replyId: number) {
+        router.patch(`/replies/${replyId}/toggle-hidden`, {}, { preserveScroll: true });
     }
 
     return (
         <>
             <Head title={question.title} />
 
-            <div className="p-6">
-                <h1 className="mb-4 text-2xl font-bold">Academic Resource and Help Hub</h1>
-                <ResourceHubNav active="questions" isAdmin={isAdmin} />
-                <PageError keys={['answer', 'report']} />
+            <div className="flex flex-col gap-6 p-6">
+                <HubHeader active="questions" isAdmin={isAdmin} reportCount={reportCount} />
+                <HubError />
 
-                <Link href="/questions" className="mb-4 inline-block text-sm text-blue-500 underline">
-                    ← Back to all questions
+                <Link href="/questions" className="flex items-center gap-1 self-start text-sm text-brand hover:underline">
+                    <ArrowLeft className="size-4" /> All questions
                 </Link>
 
-                {/* QUESTION */}
-                <section className="mb-6 rounded-lg border p-5">
+                {/* ===== Question ===== */}
+                <section className={`grid gap-3 rounded-xl border bg-card p-5 shadow-sm ${question.is_hidden ? 'border-destructive' : ''}`}>
                     <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-xl font-semibold">{question.title}</h2>
-                        <span
-                            className={`rounded px-2 py-0.5 text-xs ${
-                                question.status === 'answered' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-800'
-                            }`}
-                        >
-                            {question.status === 'answered' ? 'Answered' : 'Open'}
-                        </span>
-                        {question.is_hidden && (
-                            <span className="rounded bg-red-100 px-2 py-0.5 text-xs text-red-700">Hidden by admin</span>
-                        )}
+                        <CourseBadge code={question.course_code} />
+                        <QuestionStatusBadge status={question.status} />
+                        {question.is_hidden && <HiddenBadge />}
                     </div>
-
-                    <p className="mt-1 text-sm text-gray-500">
-                        {question.course_code}
-                        {question.topic ? ` · ${question.topic}` : ''} · asked by {question.user?.name} (
-                        {question.user?.department}) · {new Date(question.created_at).toLocaleDateString()}
+                    <h2 className="text-xl font-semibold">{question.title}</h2>
+                    <p className="text-sm text-muted-foreground">
+                        {question.topic && `${question.topic} · `}asked by {question.owner_name} ({question.owner_department}) · {formatDate(question.created_at)}
                     </p>
+                    <p className="whitespace-pre-line">{question.details}</p>
 
-                    <p className="mt-3 whitespace-pre-line">{question.details}</p>
-
-                    <div className="mt-3 flex gap-2">
-                        {!isOwner && (
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={isReported('question', question.id)}
-                                onClick={() => report('question', question.id)}
-                            >
-                                {isReported('question', question.id) ? 'Reported' : 'Report'}
-                            </Button>
-                        )}
-                        {isAdmin && (
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() =>
-                                    router.patch(`/questions/${question.id}/toggle-hidden`, {}, { preserveScroll: true })
-                                }
-                            >
-                                {question.is_hidden ? 'Unhide question' : 'Hide question'}
-                            </Button>
-                        )}
+                    {!question.is_mine && (
+                    <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+                        {isAdmin &&
+                            (question.is_hidden ? (
+                                <Button size="sm" variant="outline" onClick={toggleQuestion}>
+                                    Show question again
+                                </Button>
+                            ) : (
+                                <Button size="sm" variant="destructive" onClick={toggleQuestion}>
+                                    Hide question
+                                </Button>
+                            ))}
+                        <button type="button" onClick={() => reportContent('question', question.id)} className="ml-auto flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive">
+                            <Flag className="size-3" /> Report question
+                        </button>
                     </div>
+                    )}
                 </section>
 
-                {/* REPLIES */}
-                <h3 className="mb-3 text-lg font-semibold">
-                    {question.replies.length} {question.replies.length === 1 ? 'Reply' : 'Replies'}
-                </h3>
+                {/* ===== Replies ===== */}
+                <section className="grid gap-3">
+                    <h3 className="text-lg font-semibold">
+                        {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
+                    </h3>
 
-                <div className="mb-6 grid gap-3">
-                    {question.replies.map((reply) => {
-                        const isMyReply = reply.user_id === currentUserId;
+                    {replies.length === 0 && <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">No replies yet. Be the first to help.</p>}
 
-                        return (
-                            <div
-                                key={reply.id}
-                                className={`rounded-lg border p-4 ${reply.is_accepted ? 'border-green-500 bg-green-50 dark:bg-green-950' : ''}`}
-                            >
-                                {reply.is_accepted && (
-                                    <p className="mb-1 text-sm font-semibold text-green-700">✓ Accepted answer</p>
-                                )}
-                                {reply.is_hidden && (
-                                    <p className="mb-1 text-xs text-red-700">Hidden by admin</p>
-                                )}
-
-                                <p className="whitespace-pre-line">{reply.content}</p>
-                                <p className="mt-2 text-xs text-gray-500">
-                                    {reply.user?.name} ({reply.user?.department}) · {new Date(reply.created_at).toLocaleDateString()}
-                                </p>
-
-                                <div className="mt-2 flex flex-wrap gap-2">
-                                    {/* Only the question creator, only once, never their own reply */}
-                                    {isOwner && !hasAccepted && !isMyReply && !reply.is_hidden && (
-                                        <Button size="sm" onClick={() => accept(reply.id)}>
-                                            Accept as answer
-                                        </Button>
+                    {replies.map((reply) => (
+                        <article
+                            key={reply.id}
+                            className={`grid gap-2 rounded-xl border bg-card p-4 shadow-sm ${reply.is_accepted ? 'border-2 border-gold' : ''} ${reply.is_hidden ? 'border-destructive' : ''}`}
+                        >
+                            {(reply.is_accepted || reply.is_hidden) && (
+                                <div className="flex flex-wrap gap-2">
+                                    {reply.is_accepted && (
+                                        <span className="flex items-center gap-1 rounded-full bg-gold px-2.5 py-0.5 text-xs font-semibold text-gold-foreground">
+                                            <CheckCircle2 className="size-3.5" /> Accepted answer
+                                        </span>
                                     )}
-
-                                    {!isMyReply && (
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            disabled={isReported('reply', reply.id)}
-                                            onClick={() => report('reply', reply.id)}
-                                        >
-                                            {isReported('reply', reply.id) ? 'Reported' : 'Report'}
-                                        </Button>
-                                    )}
-
-                                    {isAdmin && (
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() =>
-                                                router.patch(`/replies/${reply.id}/toggle-hidden`, {}, { preserveScroll: true })
-                                            }
-                                        >
-                                            {reply.is_hidden ? 'Unhide' : 'Hide'}
-                                        </Button>
-                                    )}
+                                    {reply.is_hidden && <HiddenBadge />}
                                 </div>
-                            </div>
-                        );
-                    })}
-                </div>
+                            )}
 
-                {/* WRITE A REPLY */}
+                            <p className="whitespace-pre-line">{reply.content}</p>
+                            <p className="text-xs text-muted-foreground">
+                                {reply.is_mine ? 'You' : reply.author_name} ({reply.author_department}) · {formatDate(reply.created_at)}
+                            </p>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                                {reply.can_accept && (
+                                    <Button size="sm" onClick={() => accept(reply.id)} className="bg-brand text-brand-foreground hover:bg-brand/90">
+                                        <CheckCircle2 /> Accept as answer
+                                    </Button>
+                                )}
+                                {isAdmin && !reply.is_mine &&
+                                    (reply.is_hidden ? (
+                                        <Button size="sm" variant="outline" onClick={() => toggleReply(reply.id)}>
+                                            Show again
+                                        </Button>
+                                    ) : (
+                                        <Button size="sm" variant="destructive" onClick={() => toggleReply(reply.id)}>
+                                            Hide
+                                        </Button>
+                                    ))}
+                                {!reply.is_mine && (
+                                    <button type="button" onClick={() => reportContent('reply', reply.id)} className="ml-auto flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive">
+                                        <Flag className="size-3" /> Report
+                                    </button>
+                                )}
+                            </div>
+                        </article>
+                    ))}
+                </section>
+
+                {/* ===== Write a reply ===== */}
                 {!question.is_hidden && (
-                    <form onSubmit={sendReply} className="grid gap-3 rounded-lg border p-5">
-                        <h3 className="font-semibold">Your Reply</h3>
+                    <form onSubmit={sendReply} className="grid gap-3 rounded-xl border bg-card p-5 shadow-sm">
+                        <h3 className="font-semibold">Your reply</h3>
                         <textarea
-                            className={textareaClass}
                             rows={4}
-                            placeholder="Write a helpful answer..."
                             value={replyForm.data.content}
                             onChange={(e) => replyForm.setData('content', e.target.value)}
+                            placeholder="Write a helpful answer..."
+                            className="rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs"
                         />
-                        {replyForm.errors.content && <p className="text-sm text-red-500">{replyForm.errors.content}</p>}
+                        {replyForm.errors.content && <p className="text-sm text-destructive">{replyForm.errors.content}</p>}
                         <div>
-                            <Button type="submit" disabled={replyForm.processing}>Post Reply</Button>
+                            <Button type="submit" disabled={replyForm.processing} className="bg-brand text-brand-foreground hover:bg-brand/90">
+                                {replyForm.processing ? 'Posting...' : 'Post reply'}
+                            </Button>
                         </div>
                     </form>
                 )}
