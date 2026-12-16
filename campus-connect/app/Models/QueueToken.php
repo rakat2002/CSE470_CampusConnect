@@ -62,11 +62,31 @@ class QueueToken extends Model
         return $position * ($averageMinutes ?? $this->service->averageServiceMinutes());
     }
 
-    // Tokens left waiting or called on an earlier day can no longer be served
-    public static function expireOldTokens(): void
+    // Token numbers are shown with three digits: 15 -> "015"
+    public static function label(int $number): string
+    {
+        return sprintf('%03d', $number);
+    }
+
+    // Expire tokens that can no longer be served:
+    // - anything still waiting or called on an earlier day
+    // - today's waiting tokens of a service that has already closed
+    public static function expireTokens(): void
     {
         self::where('token_date', '<', QueueService::today())
             ->whereIn('status', self::ACTIVE_STATUSES)
             ->update(['status' => 'expired']);
+
+        $now = QueueService::currentTime();
+        $closedServiceIds = QueueService::all()
+            ->filter(fn (QueueService $service) => $now >= substr($service->closes_at, 0, 5))
+            ->pluck('id');
+
+        if ($closedServiceIds->isNotEmpty()) {
+            self::where('token_date', QueueService::today())
+                ->whereIn('queue_service_id', $closedServiceIds)
+                ->where('status', 'waiting')
+                ->update(['status' => 'expired', 'finished_at' => now()]);
+        }
     }
 }
