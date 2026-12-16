@@ -94,6 +94,14 @@ class DatabaseSeeder extends Seeder
             NewsletterDemoSeeder::class,
             GalleryDemoSeeder::class,
         ]);
+
+                // 7. Member 2: second demo admin, Borrowing Hub, Campus Queue and Campus Food
+        $this->call([
+            AdminSeeder::class,
+            BorrowDemoSeeder::class,
+            QueueDemoSeeder::class,
+            FoodDemoSeeder::class,
+        ]);
     }
 }
 
