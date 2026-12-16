@@ -22,6 +22,9 @@ class BorrowItem extends Model
 
     public const MAX_BORROW_DAYS_LIMIT = 30;
 
+    // University items can always be kept for at least a week
+    public const MIN_UNIVERSITY_DAYS = 7;
+
     protected $fillable = [
         'user_id',
         'owner_type',
@@ -55,11 +58,17 @@ class BorrowItem extends Model
         return $this->owner_type === 'university';
     }
 
+    // A student's own item (admins can also lend their own items as students)
+    public function isOwnedBy(User $user): bool
+    {
+        return ! $this->isUniversityItem() && (int) $this->user_id === (int) $user->id;
+    }
+
     // The approver is the admin for university items and the owner for student items
     public function isManagedBy(User $user): bool
     {
         if ($this->isUniversityItem()) {
-            return $user->role === 'admin';
+            return $user->isAdmin();
         }
 
         return (int) $this->user_id === (int) $user->id;

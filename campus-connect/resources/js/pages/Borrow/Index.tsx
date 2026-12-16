@@ -33,6 +33,7 @@ interface Props {
     filters: { search?: string; category?: string; owner?: string; available?: string };
     categories: string[];
     maxDaysLimit: number;
+    minUniversityDays: number;
     today: string;
     isAdmin: boolean;
 }
@@ -91,14 +92,14 @@ function RequestForm({ item, today, onDone }: { item: Item; today: string; onDon
 }
 
 function unavailableReason(item: Item) {
-    if (item.can_manage) return item.is_mine ? 'This is your item. Manage it from the Lending desk.' : 'You manage this item from the Lending desk.';
+    if (item.is_mine) return 'This is your item. Manage it from the Lending desk.';
     if (item.my_status) return 'You already have an open request for this item. See My borrowing.';
     if (item.available_quantity < 1) return 'No units are available right now. Check again after a return.';
 
     return null;
 }
 
-export default function BorrowIndex({ items, filters, categories, maxDaysLimit, today, isAdmin }: Props) {
+export default function BorrowIndex({ items, filters, categories, maxDaysLimit, minUniversityDays, today, isAdmin }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
     const [selected, setSelected] = useState<Item | null>(null);
     const [showForm, setShowForm] = useState(false);
@@ -164,13 +165,13 @@ export default function BorrowIndex({ items, filters, categories, maxDaysLimit, 
                         <span className="text-sm text-muted-foreground">Showing {items.length} results</span>
                         {!showForm && (
                             <Button onClick={() => setShowForm(true)} className="bg-brand text-brand-foreground hover:bg-brand/90">
-                                <Plus /> {isAdmin ? 'Add university item' : 'Lend an item'}
+                                <Plus /> {isAdmin ? 'Add an item' : 'Lend an item'}
                             </Button>
                         )}
                     </div>
                 </div>
 
-                {showForm && <BorrowItemForm categories={categories} maxDaysLimit={maxDaysLimit} withQuantity={isAdmin} onDone={() => setShowForm(false)} />}
+                {showForm && <BorrowItemForm categories={categories} maxDaysLimit={maxDaysLimit} minUniversityDays={minUniversityDays} withQuantity={false} canChooseOwner={isAdmin} onDone={() => setShowForm(false)} />}
 
                 {/* ===== Item cards ===== */}
                 {items.length === 0 ? (

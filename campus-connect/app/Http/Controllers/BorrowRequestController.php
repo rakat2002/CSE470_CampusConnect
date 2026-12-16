@@ -27,8 +27,8 @@ class BorrowRequestController extends Controller
             'return_date.after_or_equal' => 'The return date must be on or after the start date.',
         ]);
 
-        if ($borrowItem->isManagedBy($user)) {
-            return back()->withErrors(['borrow' => 'You cannot borrow an item you manage.']);
+        if ($borrowItem->isOwnedBy($user)) {
+            return back()->withErrors(['borrow' => 'You cannot borrow your own item.']);
         }
 
         if ($borrowItem->available_quantity < 1) {
@@ -101,11 +101,15 @@ class BorrowRequestController extends Controller
         BorrowRequest::markOverdue();
 
         $user = $request->user();
-        $isAdmin = $user->role === 'admin';
+        $isAdmin = $user->isAdmin();
 
+        // Everyone manages their own items. Admins also manage all university items.
         $items = BorrowItem::query()
-            ->when($isAdmin, fn ($query) => $query->where('owner_type', 'university'))
-            ->when(! $isAdmin, fn ($query) => $query->where('owner_type', 'student')->where('user_id', $user->id))
+            ->where(function ($query) use ($user, $isAdmin) {
+                $query->where(fn ($q) => $q->where('owner_type', 'student')->where('user_id', $user->id))
+                    ->when($isAdmin, fn ($q) => $q->orWhere('owner_type', 'university'));
+            })
+            ->orderBy('owner_type', 'desc')
             ->orderBy('name')
             ->get();
 
@@ -114,7 +118,7 @@ class BorrowRequestController extends Controller
             ->orderByRaw("case status when 'overdue' then 0 when 'requested' then 1 when 'approved' then 2 when 'borrowed' then 3 else 4 end")
             ->orderBy('start_date')
             ->get()
-            ->map(function (BorrowRequest $borrow) {
+            ->map(function (BorrowRequest $borrow) use ($user) {
                 $showContact = in_array($borrow->status, BorrowRequest::UNIT_OUT_STATUSES);
 
                 return $this->requestData($borrow) + [
@@ -125,6 +129,8 @@ class BorrowRequestController extends Controller
                     'borrower_student_id' => $borrow->borrower->student_id,
                     'borrower_department' => $borrow->borrower->department,
                     'borrower_contact' => $showContact ? ['email' => $borrow->borrower->email, 'phone' => $borrow->borrower->phone] : null,
+                    // An admin's own request for a university item: another admin must handle it
+                    'is_own_request' => (int) $borrow->user_id === (int) $user->id,
                 ];
             });
 
@@ -143,6 +149,7 @@ class BorrowRequestController extends Controller
             'requests' => $requests,
             'categories' => BorrowItem::CATEGORIES,
             'maxDaysLimit' => BorrowItem::MAX_BORROW_DAYS_LIMIT,
+            'minUniversityDays' => BorrowItem::MIN_UNIVERSITY_DAYS,
             'isAdmin' => $isAdmin,
         ]);
     }
@@ -170,16 +177,20 @@ class BorrowRequestController extends Controller
     // Approving takes one unit off the shelf
     public function approve(Request $request, BorrowRequest $borrowRequest)
     {
-        $this->authorizeApprover($request, $borrowRequest);
-
-        if ($borrowRequest->status !== 'requested') {
-            return back()->withErrors(['borrow' => 'Only a new request can be approved.']);
+        if ($denied = $this->approverError($request, $borrowRequest)) {
+            return $denied;
         }
 
         $note = $request->validate(['note' => 'nullable|string|max:300'])['note'] ?? null;
 
-        // Lock the item so two approvals cannot take the last unit at the same time
+        // Lock the request and the item, so two approvals cannot take the same unit
         $error = DB::transaction(function () use ($borrowRequest, $note) {
+            $borrowRequest = BorrowRequest::lockForUpdate()->findOrFail($borrowRequest->id);
+
+            if ($borrowRequest->status !== 'requested') {
+                return 'Only a new request can be approved.';
+            }
+
             $item = BorrowItem::whereKey($borrowRequest->borrow_item_id)->lockForUpdate()->first();
 
             if ($item->available_quantity < 1) {
@@ -201,7 +212,9 @@ class BorrowRequestController extends Controller
 
     public function reject(Request $request, BorrowRequest $borrowRequest)
     {
-        $this->authorizeApprover($request, $borrowRequest);
+        if ($denied = $this->approverError($request, $borrowRequest)) {
+            return $denied;
+        }
 
         if ($borrowRequest->status !== 'requested') {
             return back()->withErrors(['borrow' => 'Only a new request can be rejected.']);
@@ -221,7 +234,9 @@ class BorrowRequestController extends Controller
     // At pickup
     public function markBorrowed(Request $request, BorrowRequest $borrowRequest)
     {
-        $this->authorizeApprover($request, $borrowRequest);
+        if ($denied = $this->approverError($request, $borrowRequest)) {
+            return $denied;
+        }
 
         if ($borrowRequest->status !== 'approved') {
             return back()->withErrors(['borrow' => 'Only an approved request can be marked as borrowed.']);
@@ -241,7 +256,9 @@ class BorrowRequestController extends Controller
     // At return the unit goes back on the shelf
     public function markReturned(Request $request, BorrowRequest $borrowRequest)
     {
-        $this->authorizeApprover($request, $borrowRequest);
+        if ($denied = $this->approverError($request, $borrowRequest)) {
+            return $denied;
+        }
 
         if (! in_array($borrowRequest->status, ['borrowed', 'overdue'])) {
             return back()->withErrors(['borrow' => 'Only a borrowed or overdue item can be marked as returned.']);
@@ -258,9 +275,16 @@ class BorrowRequestController extends Controller
         return back();
     }
 
-    private function authorizeApprover(Request $request, BorrowRequest $borrowRequest): void
+    // Only the approver may act, and never on their own request (an admin borrowing a university item)
+    private function approverError(Request $request, BorrowRequest $borrowRequest)
     {
         abort_unless($borrowRequest->item->isManagedBy($request->user()), 403);
+
+        if ((int) $borrowRequest->user_id === (int) $request->user()->id) {
+            return back()->withErrors(['borrow' => 'This is your own request. Another admin must handle it.']);
+        }
+
+        return null;
     }
 
     private function requestData(BorrowRequest $borrow): array
