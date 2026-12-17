@@ -51,8 +51,10 @@ class BorrowDemoSeeder extends Seeder
                 $item->update(['max_borrow_days' => $days]);
             }
 
-            // Attach the demo photo only if the item has none yet (an admin's own upload is kept)
-            if (! $item->image_path && ($path = $this->storePhoto($photo))) {
+            // Attach or refresh the demo photo. An admin's own upload is kept.
+            $hasDemoPhoto = ! $item->image_path || str_starts_with($item->image_path, 'borrow-items/demo-');
+
+            if ($hasDemoPhoto && ($path = $this->storePhoto($photo))) {
                 $item->update(['image_path' => $path]);
             }
         }
