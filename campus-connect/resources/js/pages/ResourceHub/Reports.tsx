@@ -8,7 +8,7 @@ interface Report {
     reason: string;
     reported_by: string | null;
     created_at: string;
-    type: 'resource' | 'question' | 'reply' | 'gallery_item' | 'newsletter_article' | 'food_seller' | 'food_item' | 'collaboration_post' | false;
+    type: 'resource' | 'question' | 'reply' | 'gallery_item' | 'newsletter_article' | 'food_seller' | 'food_item' | 'collaboration_post' | 'alumni_profile' | 'ride' | 'housing_post' | 'transport_route' | false;
     target_exists: boolean;
     is_own_content: boolean;
     target_hidden: boolean;
@@ -30,6 +30,10 @@ const typeLabel: Record<string, string> = {
     food_seller: 'Food seller',
     food_item: 'Food listing',
     collaboration_post: 'Collaboration post',
+    alumni_profile: 'Alumni profile',
+    ride: 'Carpool ride',
+    housing_post: 'Housing post',
+    transport_route: 'Transport route',
 };
 
 export default function Reports({ reports }: Props) {

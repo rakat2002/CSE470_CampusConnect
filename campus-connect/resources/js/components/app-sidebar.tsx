@@ -2,8 +2,12 @@
 
 import { Link, usePage } from '@inertiajs/react';
 import {
+    Briefcase,
+    Bus,
+    Car,
     FileText,
     HeartPulse,
+    Home,
     Images,
     LayoutGrid,
     MessageCircleQuestion,
@@ -51,6 +55,56 @@ const mainNavItems: NavItem[] = [
         title: 'Faculty Directory',
         href: '/faculty',
         icon: GraduationCap,
+    },
+    {
+        title: 'Transport Schedule',
+        href: '/transport',
+        icon: Bus,
+    },
+    {
+        title: 'Carpool & Rides',
+        href: '/rides',
+        icon: Car,
+        items: [
+            {
+                title: 'Find a Ride',
+                href: '/rides',
+            },
+            {
+                title: 'My Rides & Requests',
+                href: '/rides/my-rides',
+            },
+        ],
+    },
+    {
+        title: 'Housing & Roommates',
+        href: '/housing',
+        icon: Home,
+        items: [
+            {
+                title: 'Browse Posts',
+                href: '/housing',
+            },
+            {
+                title: 'My Posts & Inquiries',
+                href: '/housing/my-posts',
+            },
+        ],
+    },
+    {
+        title: 'Alumni Directory',
+        href: '/alumni',
+        icon: Briefcase,
+        items: [
+            {
+                title: 'Browse Alumni',
+                href: '/alumni',
+            },
+            {
+                title: 'My Alumni Profile',
+                href: '/alumni/profile',
+            },
+        ],
     },
     {
         title: 'Blood Donation',
@@ -191,6 +245,10 @@ export function AppSidebar() {
                       {
                           title: 'Classroom & Routine Management',
                           href: '/admin/classroom-routines',
+                      },
+                      {
+                          title: 'Alumni Verification',
+                          href: '/admin/alumni',
                       },
                       {
                           title: 'Campus Events Management',
