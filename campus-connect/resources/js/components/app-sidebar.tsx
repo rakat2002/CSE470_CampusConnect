@@ -102,6 +102,25 @@ const mainNavItems: NavItem[] = [
         icon: Search,
     },
     {
+        title: 'Campus Events',
+        href: '/events',
+        icon: CalendarDays,
+        items: [
+            {
+                title: 'Browse Events',
+                href: '/events',
+            },
+            {
+                title: 'Create Event',
+                href: '/events/create',
+            },
+            {
+                title: 'My Events',
+                href: '/events/mine',
+            },
+        ],
+    },
+    {
         title: 'Personal Study Planner',
         href: '/study-planner',
         icon: ClipboardList,
@@ -172,6 +191,10 @@ export function AppSidebar() {
                       {
                           title: 'Classroom & Routine Management',
                           href: '/admin/classroom-routines',
+                      },
+                      {
+                          title: 'Campus Events Management',
+                          href: '/admin/events',
                       },
                   ],
               },

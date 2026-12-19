@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AcademicEventController;
+use App\Http\Controllers\Admin\EventController as AdminEventController;
 use App\Http\Controllers\AdminAcademicEventController;
 use App\Http\Controllers\AdminClassroomController;
 use App\Http\Controllers\AdminController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\CollaborationInvitationController;
 use App\Http\Controllers\CollaborationPostController;
 use App\Http\Controllers\ContentReportController;
 use App\Http\Controllers\DonorController;
+use App\Http\Controllers\EventController;
 use App\Http\Controllers\FacultyController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FeedbackReportController;
@@ -477,6 +479,46 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/lost-found/{item}/resolve', [LostFoundController::class, 'resolve'])
         ->name('lost-found.resolve');
 
+    // Campus Events
+    Route::get('/events', [EventController::class, 'index'])
+        ->name('events.index');
+
+    Route::get('/events/mine', [EventController::class, 'mine'])
+        ->name('events.mine');
+
+    Route::get('/events/create', [EventController::class, 'create'])
+        ->name('events.create');
+
+    Route::post('/events/notifications/read', [EventController::class, 'markNotificationsRead'])
+        ->name('events.notifications.read');
+
+    Route::post('/events', [EventController::class, 'store'])
+        ->name('events.store');
+
+    Route::get('/events/{event}/edit', [EventController::class, 'edit'])
+        ->name('events.edit');
+
+    Route::put('/events/{event}', [EventController::class, 'update'])
+        ->name('events.update');
+
+    Route::get('/events/{event}/attendees', [EventController::class, 'attendees'])
+        ->name('events.attendees');
+
+    Route::post('/events/{event}/register', [EventController::class, 'register'])
+        ->name('events.register');
+
+    Route::patch('/events/{event}/cancel-registration', [EventController::class, 'cancelRegistration'])
+        ->name('events.registration.cancel');
+
+    Route::patch('/events/{event}/cancel', [EventController::class, 'cancel'])
+        ->name('events.cancel');
+
+    Route::post('/events/{event}/report', [EventController::class, 'report'])
+        ->name('events.report');
+
+    Route::get('/events/{event}', [EventController::class, 'show'])
+        ->name('events.show');
+
     // Transport Schedule
     Route::get('/transport', [TransportRouteController::class, 'index'])
         ->name('transport.index');
@@ -526,6 +568,31 @@ Route::middleware(['auth', 'admin'])
 
         Route::patch('academic-events/{academicEvent}/publish', [AdminAcademicEventController::class, 'publish'])
             ->name('academic-events.publish');
+
+        // Campus Events Management
+        Route::get('events', [AdminEventController::class, 'index'])
+            ->name('events.index');
+
+        Route::post('events', [AdminEventController::class, 'store'])
+            ->name('events.store');
+
+        Route::patch('events/{event}/approve', [AdminEventController::class, 'approve'])
+            ->name('events.approve');
+
+        Route::patch('events/{event}/reject', [AdminEventController::class, 'reject'])
+            ->name('events.reject');
+
+        Route::put('events/{event}', [AdminEventController::class, 'update'])
+            ->name('events.update');
+
+        Route::patch('events/{event}/cancel', [AdminEventController::class, 'cancel'])
+            ->name('events.cancel');
+
+        Route::delete('events/{event}', [AdminEventController::class, 'destroy'])
+            ->name('events.destroy');
+
+        Route::patch('events/reports/{eventReport}/review', [AdminEventController::class, 'reviewReport'])
+            ->name('events.reports.review');
 
         // Classroom Routine Management (Admin)
         Route::get('classroom-routines', [AdminClassroomController::class, 'index'])

@@ -145,6 +145,23 @@ public function studyBuddyPosts(): HasMany
         return $this->hasMany(StudyBuddyConnection::class, 'user_two_id');
     }
 
+    // Campus Events
+
+    public function organizedEvents(): HasMany
+    {
+        return $this->hasMany(Event::class);
+    }
+
+    public function eventRegistrations(): HasMany
+    {
+        return $this->hasMany(EventRegistration::class);
+    }
+
+    public function eventReports(): HasMany
+    {
+        return $this->hasMany(EventReport::class);
+    }
+
     protected function casts(): array
     {
         return [
