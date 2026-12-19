@@ -1,3 +1,4 @@
+
 import { Head, Link } from '@inertiajs/react';
 import {
     CalendarDays,
@@ -5,6 +6,7 @@ import {
     Search,
     ShoppingBag,
     Users,
+    ChartNoAxesCombined,
 } from 'lucide-react';
 import { dashboard } from '@/routes';
 
@@ -46,6 +48,12 @@ const features = [
         icon: Users,
         description: 'Find teammates for projects, thesis, and competitions.',
     },
+    {
+        title: 'Academic Study Analytics',
+        href: '/study-analytics',
+        icon: ChartNoAxesCombined,
+        description: 'Track your study progress, task completion, and academic workload.',
+    },
 ];
 
 export default function Dashboard() {
@@ -59,9 +67,9 @@ export default function Dashboard() {
                     <p className="text-xs font-medium uppercase tracking-wider text-blue-100">
                         BRAC University
                     </p>
-                   <h1 className="mt-1 text-2xl font-bold md:text-3xl">
-                       Welcome to CampusConnect
-                      </h1>
+                    <h1 className="mt-1 text-2xl font-bold md:text-3xl">
+                        Welcome to CampusConnect
+                    </h1>
                 </div>
 
                 {/* Feature Cards */}

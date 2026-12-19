@@ -1,6 +1,5 @@
 
 
-
 import { Link, usePage } from '@inertiajs/react';
 import {
     FileText,
@@ -21,6 +20,7 @@ import {
     CalendarDays,
     DoorOpen,
     Search,
+    ChartNoAxesCombined,
 } from 'lucide-react';
 
 import AppLogo from '@/components/app-logo';
@@ -206,6 +206,11 @@ export function AppSidebar() {
           ]
         : [
               ...mainNavItems,
+              {
+                  title: 'Academic Study Analytics',
+                  href: '/study-analytics',
+                  icon: ChartNoAxesCombined,
+              },
               {
                   title: 'Semester & Academic Calendar',
                   href: '/semester-calendar',

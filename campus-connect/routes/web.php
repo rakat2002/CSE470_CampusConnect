@@ -1,6 +1,8 @@
+
 <?php
 
 use App\Http\Controllers\AcademicEventController;
+use App\Http\Controllers\AcademicStudyAnalyticsController;
 use App\Http\Controllers\Admin\EventController as AdminEventController;
 use App\Http\Controllers\AdminAcademicEventController;
 use App\Http\Controllers\AdminClassroomController;
@@ -55,6 +57,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/study-planner', [StudyPlannerController::class, 'index'])
         ->name('study-planner.index');
+
+    // Academic Study Analytics (Student)
+    Route::get('/study-analytics', [AcademicStudyAnalyticsController::class, 'index'])
+        ->name('study-analytics.index');
 
     Route::post('/study-planner', [StudyPlannerController::class, 'store'])
         ->name('study-planner.store');
@@ -558,16 +564,16 @@ Route::middleware(['auth', 'admin'])
 
         // Academic Events Management
         Route::get('academic-events', [AdminAcademicEventController::class, 'index'])
-            ->name('academic-events.index');
+            ->name('admin.academic-events.index');
 
         Route::post('academic-events', [AdminAcademicEventController::class, 'store'])
-            ->name('academic-events.store');
+            ->name('admin.academic-events.store');
 
         Route::put('academic-events/{academicEvent}', [AdminAcademicEventController::class, 'update'])
-            ->name('academic-events.update');
+            ->name('admin.academic-events.update');
 
         Route::patch('academic-events/{academicEvent}/publish', [AdminAcademicEventController::class, 'publish'])
-            ->name('academic-events.publish');
+            ->name('admin.academic-events.publish');
 
         // Campus Events Management
         Route::get('events', [AdminEventController::class, 'index'])
