@@ -19,6 +19,7 @@ class ContentReport extends Model
         'alumni_profile' => AlumniProfile::class,
         'ride' => Ride::class,
         'housing_post' => HousingPost::class,
+        'transport_route' => TransportRoute::class,
     ];
 
     protected $fillable = [

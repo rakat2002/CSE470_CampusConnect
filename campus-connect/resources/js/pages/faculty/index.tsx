@@ -1,100 +1,135 @@
+import { Head, Link, router } from '@inertiajs/react';
+import { CalendarClock, Mail, MapPin, Search } from 'lucide-react';
 import { useState } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { PageBanner } from '@/components/member4-ui';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
-interface Faculty {
+interface FacultyItem {
     id: number;
     name: string;
     department: string;
     designation: string | null;
     email: string | null;
     office_location: string | null;
+    courses: string | null;
+    research_interests: string | null;
     consultation_days: string | null;
     consultation_hours: string | null;
+    slots_count: number;
 }
 
 interface Props {
-    faculty: Faculty[];
+    faculty: FacultyItem[];
+    departments: string[];
     filters: {
         search: string | null;
+        department: string | null;
     };
+    canManage: boolean;
 }
 
-export default function FacultyIndex({ faculty, filters }: Props) {
+export default function FacultyIndex({ faculty, departments, filters, canManage }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
+    const [department, setDepartment] = useState(filters.department ?? '');
 
-    function handleSearch(value: string) {
-        setSearch(value);
-        router.get('/faculty', { search: value }, {
-            preserveState: true,
-            replace: true,
-        });
+    function applyFilters(e?: React.FormEvent) {
+        e?.preventDefault();
+        router.get(
+            '/faculty',
+            { search: search || undefined, department: department || undefined },
+            { preserveState: true, replace: true },
+        );
     }
 
     return (
         <>
             <Head title="Faculty Directory" />
 
-            <div className="p-6">
-                <h1 className="text-2xl font-bold mb-2">
-                    Faculty Directory
-                </h1>
+            <div className="flex flex-col gap-6 p-6">
+                <PageBanner
+                    title="Faculty Directory & Consultation Hours"
+                    subtitle="Search faculty by name, department, designation, courses, or research interests and book consultation slots."
+                >
+                    <Button asChild variant="secondary">
+                        <Link href="/faculty/manage">
+                            <CalendarClock /> {canManage ? 'Manage Consultations & Slots' : 'My Consultation Requests'}
+                        </Link>
+                    </Button>
+                </PageBanner>
 
-                <p className="text-gray-600 mb-6">
-                    Find faculty members and their consultation hours.
-                </p>
-
-                <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => handleSearch(e.target.value)}
-                    placeholder="Search by name or department..."
-                    className="w-full max-w-md border rounded-lg px-4 py-2 mb-6"
-                />
+                <form onSubmit={applyFilters} className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-4">
+                    <div className="md:col-span-2">
+                        <Input
+                            type="text"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search name, designation, course, or research interest..."
+                        />
+                    </div>
+                    <select
+                        value={department}
+                        onChange={(e) => setDepartment(e.target.value)}
+                        className="h-9 rounded-md border bg-background px-3 text-sm"
+                    >
+                        <option value="">All departments</option>
+                        {departments.map((d) => (
+                            <option key={d} value={d}>{d}</option>
+                        ))}
+                    </select>
+                    <Button type="submit">
+                        <Search /> Search
+                    </Button>
+                </form>
 
                 {faculty.length === 0 ? (
-                    <p className="text-gray-500">
-                        No faculty members found.
-                    </p>
+                    <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
+                        No faculty members matched your search.
+                    </div>
                 ) : (
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                         {faculty.map((member) => (
-                            <div
-                                key={member.id}
-                                className="border rounded-xl p-5 shadow-sm"
-                            >
-                                <h2 className="text-lg font-semibold">
-                                    {member.name}
-                                </h2>
+                            <div key={member.id} className="flex flex-col justify-between gap-4 rounded-xl border bg-card p-5 shadow-sm">
+                                <div className="space-y-2">
+                                    <div>
+                                        <h2 className="text-lg font-semibold">{member.name}</h2>
+                                        <p className="text-sm text-muted-foreground">
+                                            {member.designation ?? 'Faculty Member'} · {member.department}
+                                        </p>
+                                    </div>
 
-                                <p className="text-sm text-gray-600">
-                                    {member.designation ?? 'Faculty Member'}
-                                    {' · '}
-                                    {member.department}
-                                </p>
-
-                                {member.email && (
-                                    <p className="mt-3 text-sm">
-                                        Email: {member.email}
+                                    {member.office_location && (
+                                        <p className="flex items-center gap-1.5 text-sm">
+                                            <MapPin className="size-4 text-brand" /> {member.office_location}
+                                        </p>
+                                    )}
+                                    {member.email && (
+                                        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                                            <Mail className="size-4" /> {member.email}
+                                        </p>
+                                    )}
+                                    {member.courses && (
+                                        <p className="text-xs text-muted-foreground">
+                                            <span className="font-medium text-foreground">Courses:</span> {member.courses}
+                                        </p>
+                                    )}
+                                    {member.research_interests && (
+                                        <p className="text-xs text-muted-foreground">
+                                            <span className="font-medium text-foreground">Research:</span> {member.research_interests}
+                                        </p>
+                                    )}
+                                    <p className="text-xs font-medium text-brand">
+                                        {member.slots_count > 0
+                                            ? `${member.slots_count} weekly consultation slot(s)`
+                                            : member.consultation_days
+                                                ? `${member.consultation_days}${member.consultation_hours ? ` · ${member.consultation_hours}` : ''}`
+                                                : 'No slots posted yet'}
                                     </p>
-                                )}
+                                </div>
 
-                                {member.office_location && (
-                                    <p className="text-sm">
-                                        Office: {member.office_location}
-                                    </p>
-                                )}
-
-                                {member.consultation_days && (
-                                    <p className="text-sm mt-2">
-                                        Consultation days: {member.consultation_days}
-                                    </p>
-                                )}
-
-                                {member.consultation_hours && (
-                                    <p className="text-sm">
-                                        Consultation hours: {member.consultation_hours}
-                                    </p>
-                                )}
+                                <Button asChild variant="outline" className="w-full">
+                                    <Link href={`/faculty/${member.id}`}>View Slots & Request</Link>
+                                </Button>
                             </div>
                         ))}
                     </div>

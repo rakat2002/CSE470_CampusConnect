@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 
-export type Member4ReportType = 'alumni_profile' | 'ride' | 'housing_post';
+export type Member4ReportType = 'alumni_profile' | 'ride' | 'housing_post' | 'transport_route';
 
 export function reportItem(type: Member4ReportType, id: number) {
     const reason = window.prompt('Why are you reporting this? (at least 5 characters)');
@@ -26,6 +26,7 @@ const badgeStyles: Record<string, string> = {
     accepted: 'bg-brand text-brand-foreground',
     completed: 'bg-brand/15 text-brand',
     pending: 'bg-gold text-gold-foreground',
+    rescheduled: 'bg-gold text-gold-foreground',
     full: 'bg-gold text-gold-foreground',
     filled: 'bg-muted text-muted-foreground',
     closed: 'bg-muted text-muted-foreground',

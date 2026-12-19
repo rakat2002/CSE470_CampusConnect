@@ -3,6 +3,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     Briefcase,
+    Bus,
     Car,
     FileText,
     HeartPulse,
@@ -58,7 +59,7 @@ const mainNavItems: NavItem[] = [
     {
         title: 'Transport Schedule',
         href: '/transport',
-        icon: GraduationCap,
+        icon: Bus,
     },
     {
         title: 'Carpool & Rides',
@@ -248,6 +249,8 @@ export function AppSidebar() {
                       {
                           title: 'Alumni Verification',
                           href: '/admin/alumni',
+                      },
+                      {
                           title: 'Campus Events Management',
                           href: '/admin/events',
                       },

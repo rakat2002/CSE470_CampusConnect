@@ -14,6 +14,7 @@ use App\Models\Question;
 use App\Models\Reply;
 use App\Models\Ride;
 use App\Models\StudyResource;
+use App\Models\TransportRoute;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -32,7 +33,7 @@ class ContentReportController extends Controller
         $target = $modelClass::findOrFail($validated['id']);
         $userId = (int) $request->user()->id;
 
-        if ((int) $target->user_id === $userId) {
+        if (isset($target->user_id) && (int) $target->user_id === $userId) {
             return back()->withErrors(['report' => 'You cannot report your own content.']);
         }
 
@@ -96,6 +97,7 @@ class ContentReportController extends Controller
                         $target instanceof AlumniProfile => ($target->user?->name ?? 'Alumni').' (alumni profile)',
                         $target instanceof Ride => $target->origin.' → '.$target->destination.' ('.$target->ride_date->format('Y-m-d').')',
                         $target instanceof HousingPost => $target->title.' ('.$target->type.')',
+                        $target instanceof TransportRoute => $target->route_name.' (transport route)',
                         default => 'Deleted content',
                     },
                     'target_link' => match (true) {
@@ -110,6 +112,7 @@ class ContentReportController extends Controller
                         $target instanceof AlumniProfile => '/alumni/'.$target->id,
                         $target instanceof Ride => '/rides/'.$target->id,
                         $target instanceof HousingPost => '/housing/'.$target->id,
+                        $target instanceof TransportRoute => '/transport',
                         default => null,
                     },
                 ];
@@ -146,6 +149,8 @@ class ContentReportController extends Controller
                     'admin_feedback' => 'Removed by an admin after a student report.',
                     'published_at' => null,
                 ]);
+            } elseif ($target instanceof TransportRoute) {
+                // Official bus schedules are reviewed/edited by Admin instead of hidden
             } elseif ($target instanceof Reply && $target->is_accepted) {
                 // A hidden accepted answer is no longer the answer: the question opens again
                 $target->update(['is_hidden' => true, 'is_accepted' => false]);

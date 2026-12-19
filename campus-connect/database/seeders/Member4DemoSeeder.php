@@ -3,9 +3,14 @@
 namespace Database\Seeders;
 
 use App\Models\AlumniProfile;
+use App\Models\ConsultationSlot;
+use App\Models\FacultyProfile;
+use App\Models\FacultyUnavailability;
 use App\Models\HousingListing;
 use App\Models\Ride;
 use App\Models\RoommateRequest;
+use App\Models\TransportNotice;
+use App\Models\TransportRoute;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -120,5 +125,68 @@ class Member4DemoSeeder extends Seeder
                 'status' => 'open',
             ]
         );
+
+        // F19 Demo Notice
+        $firstRoute = TransportRoute::first();
+        if ($firstRoute) {
+            TransportNotice::firstOrCreate(
+                [
+                    'transport_route_id' => $firstRoute->id,
+                    'message' => 'Bus is delayed by 15 minutes due to traffic near Kuril Flyover.',
+                ],
+                [
+                    'notice_type' => 'delay',
+                    'is_active' => true,
+                ]
+            );
+        }
+
+        // F20 Demo Consultation Slots & Unavailability
+        $faculty = FacultyProfile::first();
+        if ($faculty) {
+            if (! $faculty->courses) {
+                $faculty->update([
+                    'courses' => 'CSE470, CSE370',
+                    'research_interests' => 'Software Engineering, Machine Learning',
+                    'is_verified' => true,
+                ]);
+            }
+
+            ConsultationSlot::firstOrCreate(
+                [
+                    'faculty_profile_id' => $faculty->id,
+                    'day_of_week' => 'Sunday',
+                    'start_time' => '11:00:00',
+                ],
+                [
+                    'end_time' => '12:30:00',
+                    'location' => $faculty->office_location ?? 'UB-701',
+                    'is_active' => true,
+                ]
+            );
+
+            ConsultationSlot::firstOrCreate(
+                [
+                    'faculty_profile_id' => $faculty->id,
+                    'day_of_week' => 'Tuesday',
+                    'start_time' => '14:00:00',
+                ],
+                [
+                    'end_time' => '15:30:00',
+                    'location' => $faculty->office_location ?? 'UB-701',
+                    'is_active' => true,
+                ]
+            );
+
+            FacultyUnavailability::firstOrCreate(
+                [
+                    'faculty_profile_id' => $faculty->id,
+                    'unavailable_date' => now()->addDays(5)->toDateString(),
+                ],
+                [
+                    'reason' => 'Departmental meeting',
+                ]
+            );
+        }
     }
 }

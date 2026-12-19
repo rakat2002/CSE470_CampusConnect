@@ -16,6 +16,8 @@ use App\Http\Controllers\BorrowRequestController;
 use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\CollaborationInvitationController;
 use App\Http\Controllers\CollaborationPostController;
+use App\Http\Controllers\ConsultationRequestController;
+use App\Http\Controllers\ConsultationSlotController;
 use App\Http\Controllers\ContentReportController;
 use App\Http\Controllers\DonorController;
 use App\Http\Controllers\EventController;
@@ -45,6 +47,7 @@ use App\Http\Controllers\StudyBuddyController;
 use App\Http\Controllers\StudyBuddyMessageController;
 use App\Http\Controllers\StudyPlannerController;
 use App\Http\Controllers\StudyResourceController;
+use App\Http\Controllers\TransportNoticeController;
 use App\Http\Controllers\TransportRouteController;
 use Illuminate\Support\Facades\Route;
 
@@ -58,9 +61,29 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/classrooms', [ClassroomController::class, 'index'])
         ->name('classrooms.index');
 
-    // Faculty and Study Planner
+    // Faculty Directory & Consultation Hours (F20)
     Route::get('/faculty', [FacultyController::class, 'index'])
         ->name('faculty.index');
+    Route::get('/faculty/manage', [FacultyController::class, 'manage'])
+        ->name('faculty.manage');
+    Route::get('/faculty/{facultyProfile}', [FacultyController::class, 'show'])
+        ->name('faculty.show');
+    Route::post('/faculty/{facultyProfile}/slots', [ConsultationSlotController::class, 'store'])
+        ->name('faculty.slots.store');
+    Route::delete('/consultation-slots/{consultationSlot}', [ConsultationSlotController::class, 'destroy'])
+        ->name('faculty.slots.destroy');
+    Route::post('/faculty/{facultyProfile}/unavailabilities', [ConsultationSlotController::class, 'storeUnavailability'])
+        ->name('faculty.unavailabilities.store');
+    Route::delete('/faculty-unavailabilities/{facultyUnavailability}', [ConsultationSlotController::class, 'destroyUnavailability'])
+        ->name('faculty.unavailabilities.destroy');
+    Route::post('/faculty/{facultyProfile}/consultation-requests', [ConsultationRequestController::class, 'store'])
+        ->name('faculty.consultations.store');
+    Route::patch('/consultation-requests/{consultationRequest}/accept', [ConsultationRequestController::class, 'accept'])
+        ->name('faculty.consultations.accept');
+    Route::patch('/consultation-requests/{consultationRequest}/reject', [ConsultationRequestController::class, 'reject'])
+        ->name('faculty.consultations.reject');
+    Route::patch('/consultation-requests/{consultationRequest}/reschedule', [ConsultationRequestController::class, 'reschedule'])
+        ->name('faculty.consultations.reschedule');
 
     Route::get('/study-planner', [StudyPlannerController::class, 'index'])
         ->name('study-planner.index');
@@ -532,9 +555,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/events/{event}', [EventController::class, 'show'])
         ->name('events.show');
 
-    // Transport Schedule
+    // Transport Schedule (F19)
     Route::get('/transport', [TransportRouteController::class, 'index'])
         ->name('transport.index');
+    Route::post('/transport/{transportRoute}/favorite', [TransportRouteController::class, 'toggleFavorite'])
+        ->name('transport.favorite');
 
     // F18: Alumni Directory
     Route::get('/alumni', [AlumniProfileController::class, 'index'])
@@ -729,6 +754,26 @@ Route::middleware(['auth', 'admin'])
 
         Route::patch('alumni/{alumniProfile}/reject', [AlumniVerificationController::class, 'reject'])
             ->name('alumni.reject');
+
+        // F19: Transport Admin Management
+        Route::post('transport/routes', [TransportRouteController::class, 'store'])
+            ->name('transport.routes.store');
+        Route::delete('transport/routes/{transportRoute}', [TransportRouteController::class, 'destroy'])
+            ->name('transport.routes.destroy');
+        Route::post('transport/routes/{transportRoute}/stops', [TransportRouteController::class, 'storeStop'])
+            ->name('transport.stops.store');
+        Route::delete('transport/stops/{routeStop}', [TransportRouteController::class, 'destroyStop'])
+            ->name('transport.stops.destroy');
+        Route::post('transport/notices', [TransportNoticeController::class, 'store'])
+            ->name('transport.notices.store');
+        Route::delete('transport/notices/{transportNotice}', [TransportNoticeController::class, 'destroy'])
+            ->name('transport.notices.destroy');
+
+        // F20: Faculty Admin Management
+        Route::post('faculty', [FacultyController::class, 'store'])
+            ->name('faculty.store');
+        Route::patch('faculty/{facultyProfile}/toggle-verify', [FacultyController::class, 'toggleVerify'])
+            ->name('faculty.toggle-verify');
     });
 
 require __DIR__.'/settings.php';

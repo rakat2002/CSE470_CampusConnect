@@ -176,6 +176,18 @@ public function studyBuddyPosts(): HasMany
     {
         return $this->hasMany(HousingInquiry::class, 'seeker_id');
     }
+
+    // Member 4: Transport (F19) & Faculty Consultation (F20)
+
+    public function facultyProfile(): HasOne
+    {
+        return $this->hasOne(FacultyProfile::class);
+    }
+
+    public function consultationRequests(): HasMany
+    {
+        return $this->hasMany(ConsultationRequest::class, 'student_id');
+    }
     // Campus Events
 
     public function organizedEvents(): HasMany
