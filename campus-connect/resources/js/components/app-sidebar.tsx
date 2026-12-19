@@ -56,6 +56,11 @@ const mainNavItems: NavItem[] = [
         icon: GraduationCap,
     },
     {
+        title: 'Transport Schedule',
+        href: '/transport',
+        icon: GraduationCap,
+    },
+    {
         title: 'Carpool & Rides',
         href: '/rides',
         icon: Car,
