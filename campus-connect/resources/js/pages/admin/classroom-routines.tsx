@@ -1,7 +1,24 @@
 ﻿
+
 import { Head, Link, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { FormEvent } from 'react';
+import {
+    CalendarDays,
+    Clock,
+    Upload,
+    Building2,
+    BookOpen,
+    GraduationCap,
+    MapPin,
+    CalendarCheck,
+    FileSpreadsheet,
+    Pencil,
+    Users,
+    DoorOpen,
+    ClipboardList,
+    Sparkles,
+} from 'lucide-react';
 
 type Room = {
     id: number;
@@ -69,10 +86,12 @@ type Props = {
 };
 
 const inputClass =
-    'w-full rounded-md border bg-background px-3 py-2 text-sm';
+    'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100';
 
 const buttonClass =
-    'rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50';
+    'inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-200 transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0';
+
+const labelClass = 'mb-1.5 block text-sm font-semibold text-slate-700';
 
 function roomLabel(room: Room) {
     const building = room.building ?? 'Building not specified';
@@ -80,6 +99,28 @@ function roomLabel(room: Room) {
     const block = room.block ? `, Block ${room.block}` : '';
 
     return `${building} - Floor ${floor}${block} - Room ${room.room_number}`;
+}
+
+function SectionHeading({
+    icon: Icon,
+    title,
+    description,
+}: {
+    icon: React.ElementType;
+    title: string;
+    description: string;
+}) {
+    return (
+        <div className="mb-5 flex items-start gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <Icon size={21} />
+            </div>
+            <div>
+                <h2 className="text-lg font-bold text-slate-800">{title}</h2>
+                <p className="mt-1 text-sm text-slate-500">{description}</p>
+            </div>
+        </div>
+    );
 }
 
 function RoomEditForm({ room }: { room: Room }) {
@@ -276,37 +317,115 @@ export default function ClassroomRoutines({
         <AppLayout>
             <Head title="Classroom Routine Management" />
 
-            <div className="space-y-6 p-4 md:p-6">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight">
-                        Classroom & Routine Management
-                    </h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        Upload the official class routine, update room information and manage special reservations.
-                    </p>
-                </div>
+            <div className="min-h-screen space-y-7 bg-slate-50/70 p-4 md:p-7">
 
-                <section className="rounded-xl border bg-card p-5">
-                    <h2 className="text-lg font-semibold">Upload Master Class Routine</h2>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                        Upload the official Fall 2026 routine in CSV format.
-                    </p>
+                {/* Hero */}
+                <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-indigo-600 to-violet-700 p-6 text-white shadow-xl shadow-indigo-200/50 md:p-9">
+                    <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10" />
+                    <div className="absolute -bottom-24 right-1/4 h-56 w-56 rounded-full bg-violet-300/10" />
 
-                    <div className="mt-4 rounded-lg bg-muted p-4">
-                        <p className="mb-2 text-sm font-medium">Required CSV headers:</p>
-                        <code className="block overflow-x-auto text-xs leading-6">
+                    <div className="relative z-10 max-w-3xl">
+                        <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-indigo-50">
+                            <Sparkles size={14} />
+                            ADMIN PORTAL
+                        </div>
+
+                        <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
+                            Classroom & Routine Management
+                        </h1>
+
+                        <p className="mt-3 max-w-2xl text-sm leading-6 text-indigo-100 md:text-base">
+                            Manage classroom information, upload official class routines,
+                            update schedules and organize special room reservations.
+                        </p>
+
+                        <div className="mt-6 flex flex-wrap gap-2">
+                            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-medium">
+                                <Building2 size={14} /> Room Management
+                            </span>
+                            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-medium">
+                                <CalendarDays size={14} /> Class Schedules
+                            </span>
+                            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-medium">
+                                <CalendarCheck size={14} /> Reservations
+                            </span>
+                        </div>
+                    </div>
+
+                    <div className="absolute bottom-5 right-8 hidden opacity-20 md:block">
+                        <Building2 size={145} strokeWidth={1} />
+                    </div>
+                </section>
+
+                {/* Overview */}
+                <section className="grid gap-4 sm:grid-cols-3">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <p className="text-sm font-medium text-slate-500">Total Rooms</p>
+                                <p className="mt-2 text-3xl font-extrabold text-slate-800">{rooms.length}</p>
+                            </div>
+                            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+                                <DoorOpen size={23} />
+                            </div>
+                        </div>
+                        <p className="mt-3 text-xs text-slate-400">Available room records</p>
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <p className="text-sm font-medium text-slate-500">Total Courses</p>
+                                <p className="mt-2 text-3xl font-extrabold text-slate-800">{courses.length}</p>
+                            </div>
+                            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-50 text-violet-600">
+                                <GraduationCap size={23} />
+                            </div>
+                        </div>
+                        <p className="mt-3 text-xs text-slate-400">Courses in the routine</p>
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <p className="text-sm font-medium text-slate-500">Class Schedules</p>
+                                <p className="mt-2 text-3xl font-extrabold text-slate-800">{classSchedules.total}</p>
+                            </div>
+                            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-600">
+                                <ClipboardList size={23} />
+                            </div>
+                        </div>
+                        <p className="mt-3 text-xs text-slate-400">Total scheduled classes</p>
+                    </div>
+                </section>
+
+                {/* Upload routine */}
+                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
+                    <SectionHeading
+                        icon={Upload}
+                        title="Upload Master Class Routine"
+                        description="Upload the official Fall 2026 routine in CSV format."
+                    />
+
+                    <div className="rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50 to-violet-50 p-4 md:p-5">
+                        <div className="flex items-center gap-2 text-sm font-bold text-indigo-900">
+                            <FileSpreadsheet size={18} />
+                            Required CSV headers
+                        </div>
+                        <code className="mt-3 block overflow-x-auto rounded-xl border border-indigo-100 bg-white/80 px-4 py-3 text-xs leading-6 text-indigo-800">
                             SL,Course,Faculty,Section,Day,Start Time,End Time,Room
                         </code>
                     </div>
 
-                    <form onSubmit={submitUpload} className="mt-5 space-y-3">
+                    <form onSubmit={submitUpload} className="mt-5 space-y-4">
                         <div>
-                            <label className="mb-2 block text-sm font-medium">
-                                Select CSV file
-                            </label>
-                            <input type="file" accept=".csv,.txt"
+                            <label className={labelClass}>Select CSV file</label>
+                            <input
+                                type="file"
+                                accept=".csv,.txt"
                                 onChange={(e) => uploadForm.setData('file', e.target.files?.[0] ?? null)}
-                                className="block w-full rounded-md border bg-background p-2 text-sm" />
+                                className="block w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600 file:mr-4 file:cursor-pointer file:border-0 file:bg-indigo-50 file:px-4 file:py-3 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
+                            />
                             {uploadForm.errors.file && (
                                 <p className="mt-2 whitespace-pre-line text-sm text-red-600">
                                     {uploadForm.errors.file}
@@ -314,68 +433,82 @@ export default function ClassroomRoutines({
                             )}
                         </div>
 
-                        <button type="submit"
+                        <button
+                            type="submit"
                             disabled={uploadForm.processing || !uploadForm.data.file}
-                            className={buttonClass}>
+                            className={buttonClass}
+                        >
+                            <Upload size={16} />
                             {uploadForm.processing ? 'Uploading...' : 'Upload Class Routine'}
                         </button>
 
                         {lastUploadedFileName && (
-                            <div className="rounded-lg border bg-muted p-4">
-                                <p className="text-sm font-medium">Last Uploaded File</p>
-                                <p className="mt-2 break-all text-sm">{lastUploadedFileName}</p>
-                                <p className="mt-1 text-xs text-green-600">Successfully uploaded</p>
+                            <div className="flex flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="flex items-start gap-3">
+                                    <div className="rounded-lg bg-white p-2 text-emerald-600">
+                                        <FileSpreadsheet size={20} />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-bold text-emerald-900">Last Uploaded File</p>
+                                        <p className="mt-1 break-all text-sm text-emerald-800">{lastUploadedFileName}</p>
+                                    </div>
+                                </div>
+                                <span className="inline-flex w-fit items-center rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+                                    Successfully uploaded
+                                </span>
                             </div>
                         )}
                     </form>
                 </section>
 
-                <section className="grid gap-4 sm:grid-cols-3">
-                    <div className="rounded-xl border bg-card p-5">
-                        <p className="text-sm text-muted-foreground">Total Rooms</p>
-                        <p className="mt-2 text-3xl font-bold">{rooms.length}</p>
-                    </div>
-                    <div className="rounded-xl border bg-card p-5">
-                        <p className="text-sm text-muted-foreground">Total Courses</p>
-                        <p className="mt-2 text-3xl font-bold">{courses.length}</p>
-                    </div>
-                    <div className="rounded-xl border bg-card p-5">
-                        <p className="text-sm text-muted-foreground">Class Schedules</p>
-                        <p className="mt-2 text-3xl font-bold">{classSchedules.total}</p>
-                    </div>
-                </section>
+                {/* Room information */}
+                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
+                    <SectionHeading
+                        icon={Building2}
+                        title="Room Information"
+                        description="View and update building, floor, room type and capacity details."
+                    />
 
-                <section className="space-y-3">
-                    <h2 className="text-xl font-semibold">Room Information</h2>
-                    <div className="overflow-x-auto rounded-xl border">
-                        <table className="w-full text-left text-sm">
-                            <thead className="bg-muted">
+                    <div className="overflow-x-auto rounded-xl border border-slate-200">
+                        <table className="w-full min-w-[1100px] text-left text-sm">
+                            <thead className="bg-gradient-to-r from-slate-50 to-indigo-50/70 text-xs uppercase tracking-wide text-slate-500">
                                 <tr>
-                                    <th className="p-3">Building</th>
-                                    <th className="p-3">Floor</th>
-                                    <th className="p-3">Block</th>
-                                    <th className="p-3">Room</th>
-                                    <th className="p-3">Type</th>
-                                    <th className="p-3">Capacity</th>
-                                    <th className="p-3">Update Room</th>
+                                    <th className="p-4 font-bold">Building</th>
+                                    <th className="p-4 font-bold">Floor</th>
+                                    <th className="p-4 font-bold">Block</th>
+                                    <th className="p-4 font-bold">Room</th>
+                                    <th className="p-4 font-bold">Type</th>
+                                    <th className="p-4 font-bold">Capacity</th>
+                                    <th className="p-4 font-bold">Update Room</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody className="divide-y divide-slate-100">
                                 {rooms.map((room) => (
-                                    <tr key={room.id} className="border-t">
-                                        <td className="p-3">{room.building ?? 'Not specified'}</td>
-                                        <td className="p-3">{room.floor ?? 'Not specified'}</td>
-                                        <td className="p-3">{room.block ?? 'Not specified'}</td>
-                                        <td className="p-3">{room.room_number}</td>
-                                        <td className="p-3 capitalize">{room.room_type.replace('_', ' ')}</td>
-                                        <td className="p-3">{room.capacity ?? 'Not specified'}</td>
-                                        <td className="p-3"><RoomEditForm room={room} /></td>
+                                    <tr key={room.id} className="transition hover:bg-indigo-50/30">
+                                        <td className="p-4 font-medium text-slate-700">{room.building ?? 'Not specified'}</td>
+                                        <td className="p-4 text-slate-600">{room.floor ?? 'Not specified'}</td>
+                                        <td className="p-4 text-slate-600">{room.block ?? 'Not specified'}</td>
+                                        <td className="p-4 font-bold text-indigo-700">{room.room_number}</td>
+                                        <td className="p-4">
+                                            <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold capitalize text-violet-700">
+                                                {room.room_type.replace('_', ' ')}
+                                            </span>
+                                        </td>
+                                        <td className="p-4 text-slate-600">{room.capacity ?? 'Not specified'}</td>
+                                        <td className="p-4">
+                                            <div className="flex items-center gap-2">
+                                                <Pencil size={15} className="shrink-0 text-indigo-500" />
+                                                <RoomEditForm room={room} />
+                                            </div>
+                                        </td>
                                     </tr>
                                 ))}
                                 {rooms.length === 0 && (
                                     <tr>
-                                        <td colSpan={7} className="p-6 text-center text-muted-foreground">
-                                            No rooms uploaded yet.
+                                        <td colSpan={7} className="p-10 text-center">
+                                            <Building2 className="mx-auto mb-3 text-slate-300" size={35} />
+                                            <p className="font-semibold text-slate-600">No rooms uploaded yet.</p>
+                                            <p className="mt-1 text-sm text-slate-400">Room information will appear here after upload.</p>
                                         </td>
                                     </tr>
                                 )}
@@ -384,41 +517,66 @@ export default function ClassroomRoutines({
                     </div>
                 </section>
 
-                <section className="space-y-3">
-                    <h2 className="text-xl font-semibold">Class Schedules</h2>
-                    <div className="overflow-x-auto rounded-xl border">
-                        <table className="w-full text-left text-sm">
-                            <thead className="bg-muted">
+                {/* Class schedules */}
+                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
+                    <SectionHeading
+                        icon={CalendarDays}
+                        title="Class Schedules"
+                        description="Review and update course sections, assigned rooms, days and time slots."
+                    />
+
+                    <div className="overflow-x-auto rounded-xl border border-slate-200">
+                        <table className="w-full min-w-[1100px] text-left text-sm">
+                            <thead className="bg-gradient-to-r from-slate-50 to-indigo-50/70 text-xs uppercase tracking-wide text-slate-500">
                                 <tr>
-                                    <th className="p-3">Day</th>
-                                    <th className="p-3">Course</th>
-                                    <th className="p-3">Section</th>
-                                    <th className="p-3">Room</th>
-                                    <th className="p-3">Time</th>
-                                    <th className="p-3">Update Schedule</th>
+                                    <th className="p-4 font-bold">Day</th>
+                                    <th className="p-4 font-bold">Course</th>
+                                    <th className="p-4 font-bold">Section</th>
+                                    <th className="p-4 font-bold">Room</th>
+                                    <th className="p-4 font-bold">Time</th>
+                                    <th className="p-4 font-bold">Update Schedule</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody className="divide-y divide-slate-100">
                                 {classSchedules.data.map((schedule) => (
-                                    <tr key={schedule.id} className="border-t">
-                                        <td className="p-3">{schedule.day_of_week}</td>
-                                        <td className="p-3">{schedule.course?.course_code ?? '-'}</td>
-                                        <td className="p-3">{schedule.section?.section_code ?? '-'}</td>
-                                        <td className="p-3">{schedule.room ? roomLabel(schedule.room) : '-'}</td>
-                                        <td className="p-3">
-                                            {schedule.time_slot
-                                                ? `${schedule.time_slot.start_time.slice(0, 5)} - ${schedule.time_slot.end_time.slice(0, 5)}`
-                                                : '-'}
+                                    <tr key={schedule.id} className="align-top transition hover:bg-indigo-50/30">
+                                        <td className="p-4">
+                                            <span className="rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700">
+                                                {schedule.day_of_week}
+                                            </span>
                                         </td>
-                                        <td className="p-3">
-                                            <ScheduleEditForm schedule={schedule} rooms={rooms} courses={courses} timeSlots={timeSlots} />
+                                        <td className="p-4 font-bold text-slate-800">{schedule.course?.course_code ?? '-'}</td>
+                                        <td className="p-4 text-slate-600">{schedule.section?.section_code ?? '-'}</td>
+                                        <td className="p-4 text-slate-600">
+                                            {schedule.room ? roomLabel(schedule.room) : '-'}
+                                        </td>
+                                        <td className="p-4">
+                                            <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-slate-600">
+                                                <Clock size={14} className="text-indigo-500" />
+                                                {schedule.time_slot
+                                                    ? `${schedule.time_slot.start_time.slice(0, 5)} - ${schedule.time_slot.end_time.slice(0, 5)}`
+                                                    : '-'}
+                                            </span>
+                                        </td>
+                                        <td className="p-4">
+                                            <div className="flex items-start gap-2">
+                                                <Pencil size={15} className="mt-2 shrink-0 text-indigo-500" />
+                                                <ScheduleEditForm
+                                                    schedule={schedule}
+                                                    rooms={rooms}
+                                                    courses={courses}
+                                                    timeSlots={timeSlots}
+                                                />
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
                                 {classSchedules.data.length === 0 && (
                                     <tr>
-                                        <td colSpan={6} className="p-6 text-center text-muted-foreground">
-                                            No class schedules uploaded yet.
+                                        <td colSpan={6} className="p-10 text-center">
+                                            <CalendarDays className="mx-auto mb-3 text-slate-300" size={35} />
+                                            <p className="font-semibold text-slate-600">No class schedules uploaded yet.</p>
+                                            <p className="mt-1 text-sm text-slate-400">Uploaded schedules will appear here.</p>
                                         </td>
                                     </tr>
                                 )}
@@ -426,60 +584,82 @@ export default function ClassroomRoutines({
                         </table>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3">
-                        <p className="text-sm text-muted-foreground">
-                            Page {classSchedules.current_page} of {classSchedules.last_page} ({classSchedules.total} schedules)
+                    <div className="mt-5 flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-sm text-slate-500">
+                            Page <span className="font-bold text-slate-800">{classSchedules.current_page}</span> of{' '}
+                            <span className="font-bold text-slate-800">{classSchedules.last_page}</span>
+                            {' '}({classSchedules.total} schedules)
                         </p>
                         <div className="flex gap-2">
-                            <Link href={`/admin/classroom-routines?page=${classSchedules.current_page - 1}`}
-                                preserveState preserveScroll
-                                className={`rounded-md border px-4 py-2 text-sm ${classSchedules.current_page <= 1 ? 'pointer-events-none opacity-50' : ''}`}>
+                            <Link
+                                href={`/admin/classroom-routines?page=${classSchedules.current_page - 1}`}
+                                preserveState
+                                preserveScroll
+                                className={`inline-flex items-center justify-center rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 ${classSchedules.current_page <= 1 ? 'pointer-events-none opacity-40' : ''}`}
+                            >
                                 Previous
                             </Link>
-                            <Link href={`/admin/classroom-routines?page=${classSchedules.current_page + 1}`}
-                                preserveState preserveScroll
-                                className={`rounded-md border px-4 py-2 text-sm ${classSchedules.current_page >= classSchedules.last_page ? 'pointer-events-none opacity-50' : ''}`}>
+                            <Link
+                                href={`/admin/classroom-routines?page=${classSchedules.current_page + 1}`}
+                                preserveState
+                                preserveScroll
+                                className={`inline-flex items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100 ${classSchedules.current_page >= classSchedules.last_page ? 'pointer-events-none opacity-40' : ''}`}
+                            >
                                 Next
                             </Link>
                         </div>
                     </div>
                 </section>
 
-                <section className="rounded-xl border bg-card p-5">
-                    <h2 className="text-lg font-semibold">Add Special Reservation</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        Add an exam or university event reservation for a room.
-                    </p>
+                {/* Special reservation form */}
+                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
+                    <SectionHeading
+                        icon={CalendarCheck}
+                        title="Add Special Reservation"
+                        description="Add an exam or university event reservation for a room."
+                    />
 
-                    <form onSubmit={submitReservation} className="mt-4 grid gap-3 md:grid-cols-2">
+                    <form onSubmit={submitReservation} className="grid gap-5 md:grid-cols-2">
                         <div>
-                            <label className="mb-1 block text-sm font-medium">Room</label>
-                            <select className={inputClass} value={reservationForm.data.room_id}
-                                onChange={(e) => reservationForm.setData('room_id', e.target.value)} required>
+                            <label className={labelClass}>Room</label>
+                            <select
+                                className={inputClass}
+                                value={reservationForm.data.room_id}
+                                onChange={(e) => reservationForm.setData('room_id', e.target.value)}
+                                required
+                            >
                                 <option value="">Select room</option>
                                 {rooms.map((room) => (
                                     <option key={room.id} value={room.id}>{roomLabel(room)}</option>
                                 ))}
                             </select>
                             {reservationForm.errors.room_id && (
-                                <p className="text-sm text-red-600">{reservationForm.errors.room_id}</p>
+                                <p className="mt-1 text-sm text-red-600">{reservationForm.errors.room_id}</p>
                             )}
                         </div>
 
                         <div>
-                            <label className="mb-1 block text-sm font-medium">Date</label>
-                            <input type="date" className={inputClass}
+                            <label className={labelClass}>Date</label>
+                            <input
+                                type="date"
+                                className={inputClass}
                                 value={reservationForm.data.reservation_date}
-                                onChange={(e) => reservationForm.setData('reservation_date', e.target.value)} required />
+                                onChange={(e) => reservationForm.setData('reservation_date', e.target.value)}
+                                required
+                            />
                             {reservationForm.errors.reservation_date && (
-                                <p className="text-sm text-red-600">{reservationForm.errors.reservation_date}</p>
+                                <p className="mt-1 text-sm text-red-600">{reservationForm.errors.reservation_date}</p>
                             )}
                         </div>
 
                         <div>
-                            <label className="mb-1 block text-sm font-medium">Time Slot</label>
-                            <select className={inputClass} value={reservationForm.data.time_slot_id}
-                                onChange={(e) => reservationForm.setData('time_slot_id', e.target.value)} required>
+                            <label className={labelClass}>Time Slot</label>
+                            <select
+                                className={inputClass}
+                                value={reservationForm.data.time_slot_id}
+                                onChange={(e) => reservationForm.setData('time_slot_id', e.target.value)}
+                                required
+                            >
                                 <option value="">Select time slot</option>
                                 {timeSlots.map((slot) => (
                                     <option key={slot.id} value={slot.id}>
@@ -488,62 +668,91 @@ export default function ClassroomRoutines({
                                 ))}
                             </select>
                             {reservationForm.errors.time_slot_id && (
-                                <p className="text-sm text-red-600">{reservationForm.errors.time_slot_id}</p>
+                                <p className="mt-1 text-sm text-red-600">{reservationForm.errors.time_slot_id}</p>
                             )}
                         </div>
 
                         <div>
-                            <label className="mb-1 block text-sm font-medium">Reservation Type</label>
-                            <select className={inputClass} value={reservationForm.data.reservation_type}
-                                onChange={(e) => reservationForm.setData('reservation_type', e.target.value)}>
+                            <label className={labelClass}>Reservation Type</label>
+                            <select
+                                className={inputClass}
+                                value={reservationForm.data.reservation_type}
+                                onChange={(e) => reservationForm.setData('reservation_type', e.target.value)}
+                            >
                                 <option value="exam">Exam</option>
                                 <option value="event">University Event</option>
                             </select>
                         </div>
 
                         <div className="md:col-span-2">
-                            <label className="mb-1 block text-sm font-medium">Title</label>
-                            <input className={inputClass} value={reservationForm.data.title}
+                            <label className={labelClass}>Title</label>
+                            <input
+                                className={inputClass}
+                                value={reservationForm.data.title}
                                 onChange={(e) => reservationForm.setData('title', e.target.value)}
-                                placeholder="Enter exam or event title" required />
+                                placeholder="Enter exam or event title"
+                                required
+                            />
                             {reservationForm.errors.title && (
-                                <p className="text-sm text-red-600">{reservationForm.errors.title}</p>
+                                <p className="mt-1 text-sm text-red-600">{reservationForm.errors.title}</p>
                             )}
                         </div>
 
                         <div className="md:col-span-2">
-                            <button type="submit"
+                            <button
+                                type="submit"
                                 disabled={reservationForm.processing || rooms.length === 0 || timeSlots.length === 0}
-                                className={buttonClass}>
+                                className={buttonClass}
+                            >
+                                <CalendarCheck size={16} />
                                 {reservationForm.processing ? 'Saving...' : 'Add Reservation'}
                             </button>
                         </div>
                     </form>
                 </section>
 
-                <section className="space-y-3">
-                    <h2 className="text-xl font-semibold">Special Reservations</h2>
-                    <div className="overflow-x-auto rounded-xl border">
-                        <table className="w-full text-left text-sm">
-                            <thead className="bg-muted">
+                {/* Special reservations */}
+                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
+                    <SectionHeading
+                        icon={CalendarCheck}
+                        title="Special Reservations"
+                        description="View reserved rooms for examinations and university events."
+                    />
+
+                    <div className="overflow-x-auto rounded-xl border border-slate-200">
+                        <table className="w-full min-w-[750px] text-left text-sm">
+                            <thead className="bg-gradient-to-r from-slate-50 to-indigo-50/70 text-xs uppercase tracking-wide text-slate-500">
                                 <tr>
-                                    <th className="p-3">Date</th>
-                                    <th className="p-3">Title</th>
-                                    <th className="p-3">Type</th>
-                                    <th className="p-3">Room</th>
-                                    <th className="p-3">Time</th>
+                                    <th className="p-4 font-bold">Date</th>
+                                    <th className="p-4 font-bold">Title</th>
+                                    <th className="p-4 font-bold">Type</th>
+                                    <th className="p-4 font-bold">Room</th>
+                                    <th className="p-4 font-bold">Time</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody className="divide-y divide-slate-100">
                                 {specialReservations.map((reservation) => (
-                                    <tr key={reservation.id} className="border-t">
-                                        <td className="p-3">{reservation.reservation_date}</td>
-                                        <td className="p-3">{reservation.title}</td>
-                                        <td className="p-3 capitalize">{reservation.reservation_type}</td>
-                                        <td className="p-3">
+                                    <tr key={reservation.id} className="transition hover:bg-indigo-50/30">
+                                        <td className="p-4 whitespace-nowrap text-slate-600">
+                                            <span className="inline-flex items-center gap-2">
+                                                <CalendarDays size={15} className="text-indigo-500" />
+                                                {reservation.reservation_date}
+                                            </span>
+                                        </td>
+                                        <td className="p-4 font-semibold text-slate-800">{reservation.title}</td>
+                                        <td className="p-4">
+                                            <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${
+                                                reservation.reservation_type === 'exam'
+                                                    ? 'bg-amber-50 text-amber-700'
+                                                    : 'bg-violet-50 text-violet-700'
+                                            }`}>
+                                                {reservation.reservation_type}
+                                            </span>
+                                        </td>
+                                        <td className="p-4 text-slate-600">
                                             {reservation.room ? roomLabel(reservation.room) : '-'}
                                         </td>
-                                        <td className="p-3">
+                                        <td className="p-4 whitespace-nowrap text-slate-600">
                                             {reservation.time_slot
                                                 ? `${reservation.time_slot.start_time.slice(0, 5)} - ${reservation.time_slot.end_time.slice(0, 5)}`
                                                 : '-'}
@@ -552,8 +761,10 @@ export default function ClassroomRoutines({
                                 ))}
                                 {specialReservations.length === 0 && (
                                     <tr>
-                                        <td colSpan={5} className="p-6 text-center text-muted-foreground">
-                                            No special reservations yet.
+                                        <td colSpan={5} className="p-10 text-center">
+                                            <CalendarCheck className="mx-auto mb-3 text-slate-300" size={35} />
+                                            <p className="font-semibold text-slate-600">No special reservations yet.</p>
+                                            <p className="mt-1 text-sm text-slate-400">New reservations will appear here.</p>
                                         </td>
                                     </tr>
                                 )}
@@ -561,6 +772,11 @@ export default function ClassroomRoutines({
                         </table>
                     </div>
                 </section>
+
+                <div className="flex items-center justify-center gap-2 pb-2 text-xs text-slate-400">
+                    <MapPin size={13} />
+                    <span>CampusConnect · Classroom & Routine Management</span>
+                </div>
             </div>
         </AppLayout>
     );
