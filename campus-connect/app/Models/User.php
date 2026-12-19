@@ -145,6 +145,38 @@ public function studyBuddyPosts(): HasMany
         return $this->hasMany(StudyBuddyConnection::class, 'user_two_id');
     }
 
+    // Member 4: Alumni Directory (F18), Carpool (F16), Housing (F17)
+
+    public function alumniProfile(): HasOne
+    {
+        return $this->hasOne(AlumniProfile::class);
+    }
+
+    public function mentorshipRequests(): HasMany
+    {
+        return $this->hasMany(MentorshipRequest::class, 'student_id');
+    }
+
+    public function offeredRides(): HasMany
+    {
+        return $this->hasMany(Ride::class, 'driver_id');
+    }
+
+    public function seatRequests(): HasMany
+    {
+        return $this->hasMany(SeatRequest::class, 'passenger_id');
+    }
+
+    public function housingPosts(): HasMany
+    {
+        return $this->hasMany(HousingPost::class);
+    }
+
+    public function housingInquiries(): HasMany
+    {
+        return $this->hasMany(HousingInquiry::class, 'seeker_id');
+    }
+
     protected function casts(): array
     {
         return [

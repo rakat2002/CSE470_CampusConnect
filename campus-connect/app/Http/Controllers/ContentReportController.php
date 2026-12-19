@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AlumniProfile;
 use App\Models\CollaborationPost;
 use App\Models\ContentReport;
 use App\Models\FoodItem;
 use App\Models\FoodSeller;
 use App\Models\GalleryItem;
+use App\Models\HousingPost;
 use App\Models\NewsletterArticle;
 use App\Models\Question;
 use App\Models\Reply;
+use App\Models\Ride;
 use App\Models\StudyResource;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -90,6 +93,9 @@ class ContentReportController extends Controller
                         $target instanceof FoodSeller => $target->kitchen_name.' (kitchen)',
                         $target instanceof FoodItem => $target->name.' ('.$target->seller?->kitchen_name.')',
                         $target instanceof CollaborationPost => $target->title.' ('.$target->activity_type.')',
+                        $target instanceof AlumniProfile => ($target->user?->name ?? 'Alumni').' (alumni profile)',
+                        $target instanceof Ride => $target->origin.' → '.$target->destination.' ('.$target->ride_date->format('Y-m-d').')',
+                        $target instanceof HousingPost => $target->title.' ('.$target->type.')',
                         default => 'Deleted content',
                     },
                     'target_link' => match (true) {
@@ -101,6 +107,9 @@ class ContentReportController extends Controller
                         $target instanceof FoodSeller => '/food/sellers/'.$target->id,
                         $target instanceof FoodItem => '/food/sellers/'.$target->food_seller_id,
                         $target instanceof CollaborationPost => '/collaboration',
+                        $target instanceof AlumniProfile => '/alumni/'.$target->id,
+                        $target instanceof Ride => '/rides/'.$target->id,
+                        $target instanceof HousingPost => '/housing/'.$target->id,
                         default => null,
                     },
                 ];

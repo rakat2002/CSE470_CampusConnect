@@ -16,6 +16,9 @@ class ContentReport extends Model
         'food_seller' => FoodSeller::class,
         'food_item' => FoodItem::class,
         'collaboration_post' => CollaborationPost::class,
+        'alumni_profile' => AlumniProfile::class,
+        'ride' => Ride::class,
+        'housing_post' => HousingPost::class,
     ];
 
     protected $fillable = [
