@@ -52,6 +52,14 @@ class StudyPlannerController extends Controller
             'is_completed' => 'sometimes|boolean',
         ]);
 
+        if (array_key_exists('is_completed', $validated)) {
+            if ($validated['is_completed'] && !$studyPlannerItem->is_completed) {
+                $validated['completed_at'] = now();
+            } elseif (!$validated['is_completed']) {
+                $validated['completed_at'] = null;
+            }
+        }
+
         $studyPlannerItem->update($validated);
 
         return redirect()->route('study-planner.index');

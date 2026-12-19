@@ -101,6 +101,7 @@ class DatabaseSeeder extends Seeder
             BorrowDemoSeeder::class,
             QueueDemoSeeder::class,
             FoodDemoSeeder::class,
+            EventDemoSeeder::class,
         ]);
 
 

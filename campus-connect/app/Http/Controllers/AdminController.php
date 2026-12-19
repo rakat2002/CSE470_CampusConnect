@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Donor;
+use App\Models\Event;
+use App\Models\EventReport;
 use App\Models\Listing;
 use App\Models\StudyBuddyPost;
 use App\Models\Feedback;
@@ -99,6 +101,10 @@ class AdminController extends Controller
 
                 // Lost & Found statistics
                 'pendingLostFoundItems' => LostFoundItem::where('status', 'pending')->count(),
+
+                // Campus Events statistics
+                'pendingEvents' => Event::where('status', 'pending')->count(),
+                'pendingEventReports' => EventReport::where('status', 'pending')->count(),
             ],
 
             'listings' => $listings,

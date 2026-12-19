@@ -1,5 +1,5 @@
 
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 
 type Person = {
@@ -87,6 +87,18 @@ type PendingLostFoundItem = {
     };
 };
 
+type PendingStudyBuddyPost = {
+    id: number;
+    title: string;
+    course: string;
+    description: string;
+    partner_type: string;
+    study_preference: string;
+    availability: string | null;
+    partners_needed: number;
+    user: Person;
+};
+
 type Props = {
     stats?: {
         pendingListings: number;
@@ -97,9 +109,12 @@ type Props = {
         averageRating: number;
         pendingStudyBuddyPosts?: number;
         pendingLostFoundItems?: number;
+        pendingEvents?: number;
+        pendingEventReports?: number;
     };
     listings?: PendingListing[];
     donors?: PendingDonor[];
+    studyBuddyPosts?: PendingStudyBuddyPost[];
     lostFoundItems?: PendingLostFoundItem[];
     reportedFeedback?: ReportedFeedback[];
     feedbackCategories?: FeedbackCategory[];
@@ -129,6 +144,7 @@ export default function AdminDashboard({
     stats,
     listings = [],
     donors = [],
+    studyBuddyPosts = [],
     lostFoundItems = [],
     reportedFeedback = [],
     feedbackCategories = [],
@@ -145,6 +161,8 @@ export default function AdminDashboard({
         averageRating: 0,
         pendingStudyBuddyPosts: 0,
         pendingLostFoundItems: 0,
+        pendingEvents: 0,
+        pendingEventReports: 0,
     };
 
     function approve(url: string) {
@@ -231,14 +249,17 @@ export default function AdminDashboard({
         <>
             <Head title="Admin Panel" />
 
-            <div className="space-y-8 p-4">
-                <div>
-                    <h1 className="text-2xl font-semibold">
-                        🛡️ Admin Panel
+            <div className="space-y-8 p-4 md:p-6">
+                <div className="rounded-2xl bg-gradient-to-r from-[#003a75] via-[#0052a5] to-[#0b6bc8] p-6 text-white shadow-sm">
+                    <p className="text-xs font-medium uppercase tracking-wider text-blue-100">
+                        BRAC University · CampusConnect
+                    </p>
+                    <h1 className="mt-1 text-2xl font-bold">
+                        Admin Moderation Panel
                     </h1>
-                    <p className="text-sm text-muted-foreground">
-                        Review marketplace listings, blood donor registrations,
-                        Lost & Found reports, and reported feedback.
+                    <p className="mt-1 text-sm text-blue-100">
+                        Review marketplace listings, blood donors, Study Buddy posts,
+                        Lost &amp; Found reports, Campus Events, and feedback.
                     </p>
                 </div>
 
@@ -275,6 +296,14 @@ export default function AdminDashboard({
                         tone="text-yellow-600"
                     />
                     <StatCard
+                        label="Pending Study Buddy"
+                        value={
+                            dashboardStats.pendingStudyBuddyPosts ??
+                            studyBuddyPosts.length
+                        }
+                        tone="text-[#0052a5]"
+                    />
+                    <StatCard
                         label="Pending Lost & Found"
                         value={
                             dashboardStats.pendingLostFoundItems ??
@@ -282,7 +311,36 @@ export default function AdminDashboard({
                         }
                         tone="text-blue-600"
                     />
+                    <Link href="/admin/events" className="block transition hover:opacity-90">
+                        <StatCard
+                            label="Events waiting approval"
+                            value={dashboardStats.pendingEvents ?? 0}
+                            tone="text-indigo-600"
+                        />
+                    </Link>
+                    <Link href="/admin/events" className="block transition hover:opacity-90">
+                        <StatCard
+                            label="Reported events"
+                            value={dashboardStats.pendingEventReports ?? 0}
+                            tone="text-rose-600"
+                        />
+                    </Link>
                 </div>
+
+                {/* Campus Events Moderation Link */}
+                <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-5 shadow-sm">
+                    <div>
+                        <h2 className="text-lg font-semibold">
+                            Campus Events Management
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                            Create university events directly, approve or reject student submissions, and review reported events.
+                        </p>
+                    </div>
+                    <Button asChild>
+                        <Link href="/admin/events">Manage Campus Events</Link>
+                    </Button>
+                </section>
 
                 {/* Pending marketplace listings */}
                 <section>
@@ -683,6 +741,88 @@ export default function AdminDashboard({
                                             }
                                         >
                                             Delete Feedback
+                                        </Button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
+
+                {/* Pending Study Buddy posts */}
+                <section>
+                    <h2 className="mb-3 text-lg font-semibold">
+                        Pending Study Buddy Posts
+                    </h2>
+
+                    {studyBuddyPosts.length === 0 ? (
+                        <p className="rounded-xl border border-dashed bg-card p-6 text-center text-muted-foreground">
+                            No Study Buddy posts waiting for approval.
+                        </p>
+                    ) : (
+                        <div className="grid gap-4 lg:grid-cols-2">
+                            {studyBuddyPosts.map((post) => (
+                                <div
+                                    key={post.id}
+                                    className="rounded-2xl border bg-card p-5 shadow-sm"
+                                >
+                                    <div className="mb-2 flex items-start justify-between gap-2">
+                                        <div>
+                                            <h3 className="font-semibold">
+                                                {post.title}
+                                            </h3>
+                                            <p className="text-xs font-medium text-[#0052a5] dark:text-blue-400">
+                                                Course: {post.course}
+                                            </p>
+                                        </div>
+                                        <span className="shrink-0 rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium capitalize text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">
+                                            {post.partner_type.replace('_', '-')}
+                                        </span>
+                                    </div>
+
+                                    <p className="mb-3 text-sm text-muted-foreground">
+                                        {post.description}
+                                    </p>
+
+                                    <div className="mb-4 space-y-1 text-xs text-muted-foreground">
+                                        <p>
+                                            Preference:{' '}
+                                            <span className="capitalize">
+                                                {post.study_preference.replace('_', ' ')}
+                                            </span>{' '}
+                                            · Partners needed: {post.partners_needed}
+                                        </p>
+                                        {post.availability && (
+                                            <p>Availability: {post.availability}</p>
+                                        )}
+                                        <p>
+                                            Submitted by {post.user.name} (
+                                            {post.user.student_id},{' '}
+                                            {post.user.department})
+                                        </p>
+                                    </div>
+
+                                    <div className="flex gap-2">
+                                        <Button
+                                            size="sm"
+                                            onClick={() =>
+                                                approve(
+                                                    `/admin/study-buddy-posts/${post.id}/approve`,
+                                                )
+                                            }
+                                        >
+                                            Approve
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            variant="destructive"
+                                            onClick={() =>
+                                                reject(
+                                                    `/admin/study-buddy-posts/${post.id}/reject`,
+                                                )
+                                            }
+                                        >
+                                            Reject
                                         </Button>
                                     </div>
                                 </div>

@@ -1,6 +1,5 @@
 
 
-
 import { Link, usePage } from '@inertiajs/react';
 import {
     Briefcase,
@@ -24,6 +23,7 @@ import {
     CalendarDays,
     DoorOpen,
     Search,
+    ChartNoAxesCombined,
 } from 'lucide-react';
 
 import AppLogo from '@/components/app-logo';
@@ -150,6 +150,25 @@ const mainNavItems: NavItem[] = [
         icon: Search,
     },
     {
+        title: 'Campus Events',
+        href: '/events',
+        icon: CalendarDays,
+        items: [
+            {
+                title: 'Browse Events',
+                href: '/events',
+            },
+            {
+                title: 'Create Event',
+                href: '/events/create',
+            },
+            {
+                title: 'My Events',
+                href: '/events/mine',
+            },
+        ],
+    },
+    {
         title: 'Personal Study Planner',
         href: '/study-planner',
         icon: ClipboardList,
@@ -224,6 +243,8 @@ export function AppSidebar() {
                       {
                           title: 'Alumni Verification',
                           href: '/admin/alumni',
+                          title: 'Campus Events Management',
+                          href: '/admin/events',
                       },
                   ],
               },
@@ -235,6 +256,11 @@ export function AppSidebar() {
           ]
         : [
               ...mainNavItems,
+              {
+                  title: 'Academic Study Analytics',
+                  href: '/study-analytics',
+                  icon: ChartNoAxesCombined,
+              },
               {
                   title: 'Semester & Academic Calendar',
                   href: '/semester-calendar',

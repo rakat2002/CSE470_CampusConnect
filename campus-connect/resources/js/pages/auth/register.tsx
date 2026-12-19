@@ -16,18 +16,19 @@ type Props = {
 export default function Register({ passwordRules }: Props) {
     return (
         <>
-            <Head title="Register" />
+            <Head title="Register - BRACU CampusConnect" />
+
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
                 disableWhileProcessing
-                className="flex flex-col gap-6"
+                className="flex flex-col gap-4"
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
+                        <div className="grid gap-3.5">
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="name">Full Name</Label>
                                 <Input
                                     id="name"
                                     type="text"
@@ -36,55 +37,58 @@ export default function Register({ passwordRules }: Props) {
                                     tabIndex={1}
                                     autoComplete="name"
                                     name="name"
-                                    placeholder="Full name"
+                                    placeholder="Your full name"
+                                    className="h-9 bg-white dark:bg-[#0d1b30]"
                                 />
-                                <InputError
-                                    message={errors.name}
-                                    className="mt-2"
-                                />
+                                <InputError message={errors.name} />
                             </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="student_id">Student ID</Label>
-                                <Input
-                                    id="student_id"
-                                    type="text"
-                                    required
-                                    tabIndex={2}
-                                    name="student_id"
-                                    placeholder="e.g. 22101234"
-                                />
-                                <InputError message={errors.student_id} />
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="student_id">Student ID</Label>
+                                    <Input
+                                        id="student_id"
+                                        type="text"
+                                        required
+                                        tabIndex={2}
+                                        name="student_id"
+                                        placeholder="e.g. 22101234"
+                                        className="h-9 bg-white dark:bg-[#0d1b30]"
+                                    />
+                                    <InputError message={errors.student_id} />
+                                </div>
+
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="department">Department</Label>
+                                    <Input
+                                        id="department"
+                                        type="text"
+                                        required
+                                        tabIndex={3}
+                                        name="department"
+                                        placeholder="e.g. CSE"
+                                        className="h-9 bg-white dark:bg-[#0d1b30]"
+                                    />
+                                    <InputError message={errors.department} />
+                                </div>
                             </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">University email</Label>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="email">University Email</Label>
                                 <Input
                                     id="email"
                                     type="email"
                                     required
-                                    tabIndex={3}
+                                    tabIndex={4}
                                     autoComplete="email"
                                     name="email"
-                                    placeholder="you@university.edu"
+                                    placeholder="name@g.bracu.ac.bd"
+                                    className="h-9 bg-white dark:bg-[#0d1b30]"
                                 />
                                 <InputError message={errors.email} />
                             </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="department">Department</Label>
-                                <Input
-                                    id="department"
-                                    type="text"
-                                    required
-                                    tabIndex={4}
-                                    name="department"
-                                    placeholder="e.g. CSE"
-                                />
-                                <InputError message={errors.department} />
-                            </div>
-
-                            <div className="grid gap-2">
+                            <div className="grid gap-1.5">
                                 <Label htmlFor="password">Password</Label>
                                 <PasswordInput
                                     id="password"
@@ -92,15 +96,16 @@ export default function Register({ passwordRules }: Props) {
                                     tabIndex={5}
                                     autoComplete="new-password"
                                     name="password"
-                                    placeholder="Password"
+                                    placeholder="Create a password"
                                     passwordrules={passwordRules}
+                                    className="h-9 bg-white dark:bg-[#0d1b30]"
                                 />
                                 <InputError message={errors.password} />
                             </div>
 
-                            <div className="grid gap-2">
+                            <div className="grid gap-1.5">
                                 <Label htmlFor="password_confirmation">
-                                    Confirm password
+                                    Confirm Password
                                 </Label>
                                 <PasswordInput
                                     id="password_confirmation"
@@ -108,17 +113,16 @@ export default function Register({ passwordRules }: Props) {
                                     tabIndex={6}
                                     autoComplete="new-password"
                                     name="password_confirmation"
-                                    placeholder="Confirm password"
+                                    placeholder="Confirm your password"
                                     passwordrules={passwordRules}
+                                    className="h-9 bg-white dark:bg-[#0d1b30]"
                                 />
-                                <InputError
-                                    message={errors.password_confirmation}
-                                />
+                                <InputError message={errors.password_confirmation} />
                             </div>
 
                             <Button
                                 type="submit"
-                                className="mt-2 w-full"
+                                className="mt-1 h-10 w-full bg-[#0052a5] text-white hover:bg-[#003e80]"
                                 tabIndex={7}
                                 data-test="register-user-button"
                             >
@@ -127,12 +131,16 @@ export default function Register({ passwordRules }: Props) {
                             </Button>
                         </div>
 
-                        <div className="text-center text-sm text-muted-foreground">
+                        <p className="text-center text-sm text-muted-foreground">
                             Already have an account?{' '}
-                            <TextLink href={login()} tabIndex={8}>
+                            <TextLink
+                                href={login()}
+                                tabIndex={8}
+                                className="font-semibold text-[#0052a5] hover:text-[#003a75] dark:text-blue-400"
+                            >
                                 Log in
                             </TextLink>
-                        </div>
+                        </p>
                     </>
                 )}
             </Form>
@@ -141,6 +149,6 @@ export default function Register({ passwordRules }: Props) {
 }
 
 Register.layout = {
-    title: 'Create an account',
-    description: 'Enter your details below to create your account',
+    title: 'Create your account',
+    description: 'Join BRAC University CampusConnect',
 };

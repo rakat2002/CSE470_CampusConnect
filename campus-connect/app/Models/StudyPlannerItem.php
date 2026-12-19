@@ -16,6 +16,7 @@ class StudyPlannerItem extends Model
         'priority',
         'due_date',
         'is_completed',
+        'completed_at',
     ];
 
     protected function casts(): array
@@ -23,6 +24,7 @@ class StudyPlannerItem extends Model
         return [
             'due_date' => 'date',
             'is_completed' => 'boolean',
+            'completed_at' => 'datetime',
         ];
     }
 
