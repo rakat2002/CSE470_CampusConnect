@@ -175,6 +175,7 @@ public function studyBuddyPosts(): HasMany
     public function housingInquiries(): HasMany
     {
         return $this->hasMany(HousingInquiry::class, 'seeker_id');
+    }
     // Campus Events
 
     public function organizedEvents(): HasMany
