@@ -2,29 +2,32 @@
 
 import { Link, usePage } from '@inertiajs/react';
 import {
+    Bot,
     Briefcase,
     Bus,
+    CalendarCheck2,
+    CalendarDays,
     Car,
+    ChartNoAxesCombined,
+    ClipboardList,
+    DoorOpen,
     FileText,
+    GraduationCap,
+    HandHeart,
     HeartPulse,
     Home,
     Images,
     LayoutGrid,
     MessageCircleQuestion,
-    PackageOpen,
     Newspaper,
+    PackageOpen,
+    Search,
     ShieldCheck,
     ShoppingBag,
+    Star,
     Ticket,
     Users,
     UtensilsCrossed,
-    ClipboardList,
-    Star,
-    GraduationCap,
-    CalendarDays,
-    DoorOpen,
-    Search,
-    ChartNoAxesCombined,
 } from 'lucide-react';
 
 import AppLogo from '@/components/app-logo';
@@ -210,6 +213,35 @@ const mainNavItems: NavItem[] = [
         icon: Ticket,
     },
     {
+        title: 'Crowdfunding Hub',
+        href: '/crowdfunding',
+        icon: HandHeart,
+        items: [
+            {
+                title: 'Browse Campaigns',
+                href: '/crowdfunding',
+            },
+            {
+                title: 'Start a Campaign',
+                href: '/crowdfunding/create',
+            },
+            {
+                title: 'Donation History',
+                href: '/crowdfunding/history',
+            },
+        ],
+    },
+    {
+        title: 'Campus AI Chatbot',
+        href: '/chatbot',
+        icon: Bot,
+    },
+    {
+        title: 'Registration Assistant',
+        href: '/registration-assistant',
+        icon: CalendarCheck2,
+    },
+    {
         title: 'Weekly Newsletter',
         href: '/newsletter',
         icon: Newspaper,
@@ -253,6 +285,22 @@ export function AppSidebar() {
                       {
                           title: 'Campus Events Management',
                           href: '/admin/events',
+                      },
+                      {
+                          title: 'Crowdfunding & Clubs Admin',
+                          href: '/admin/crowdfunding',
+                      },
+                      {
+                          title: 'AI Chatbot Knowledge Base',
+                          href: '/admin/chatbot',
+                      },
+                      {
+                          title: 'Course Registration Rules',
+                          href: '/admin/registration-assistant',
+                      },
+                      {
+                          title: 'Newsletter Admin',
+                          href: '/newsletter/admin',
                       },
                   ],
               },

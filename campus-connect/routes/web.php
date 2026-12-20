@@ -13,12 +13,15 @@ use App\Http\Controllers\AlumniProfileController;
 use App\Http\Controllers\AlumniVerificationController;
 use App\Http\Controllers\BorrowItemController;
 use App\Http\Controllers\BorrowRequestController;
+use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\CollaborationInvitationController;
 use App\Http\Controllers\CollaborationPostController;
 use App\Http\Controllers\ConsultationRequestController;
 use App\Http\Controllers\ConsultationSlotController;
 use App\Http\Controllers\ContentReportController;
+use App\Http\Controllers\CrowdfundingController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DonorController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\FacultyController;
@@ -40,6 +43,7 @@ use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\QueueController;
 use App\Http\Controllers\QueueManageController;
 use App\Http\Controllers\QuestionController;
+use App\Http\Controllers\RegistrationAssistantController;
 use App\Http\Controllers\RideController;
 use App\Http\Controllers\SeatRequestController;
 use App\Http\Controllers\SemesterCalendarController;
@@ -49,13 +53,14 @@ use App\Http\Controllers\StudyPlannerController;
 use App\Http\Controllers\StudyResourceController;
 use App\Http\Controllers\TransportNoticeController;
 use App\Http\Controllers\TransportRouteController;
+use App\Http\Controllers\WelcomeController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::get('/', [WelcomeController::class, 'index'])->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
 
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Find a Free Classroom (Student)
     Route::get('/classrooms', [ClassroomController::class, 'index'])
@@ -481,6 +486,37 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/gallery/media/{item}', [GalleryController::class, 'destroyMedia'])
         ->name('gallery.media.destroy');
 
+    // Campus Crowdfunding and Charity Hub
+    Route::get('/crowdfunding', [CrowdfundingController::class, 'index'])->name('crowdfunding.index');
+    Route::get('/crowdfunding/create', [CrowdfundingController::class, 'create'])->name('crowdfunding.create');
+    Route::post('/crowdfunding', [CrowdfundingController::class, 'store'])->name('crowdfunding.store');
+    Route::get('/crowdfunding/history', [CrowdfundingController::class, 'history'])->name('crowdfunding.history');
+    Route::get('/crowdfunding/donations/{donation}/receipt', [CrowdfundingController::class, 'downloadReceipt'])->name('crowdfunding.receipt');
+    Route::get('/crowdfunding/{campaign}', [CrowdfundingController::class, 'show'])->name('crowdfunding.show');
+    Route::post('/crowdfunding/{campaign}/donate', [CrowdfundingController::class, 'initiateDonation'])->name('crowdfunding.donate');
+    Route::post('/crowdfunding/{campaign}/updates', [CrowdfundingController::class, 'storeUpdate'])->name('crowdfunding.updates.store');
+
+    // Campus AI Chatbot
+    Route::get('/chatbot', [ChatbotController::class, 'index'])->name('chatbot.index');
+    Route::post('/chatbot/conversations', [ChatbotController::class, 'newConversation'])->name('chatbot.conversations.store');
+    Route::delete('/chatbot/conversations/{conversation}', [ChatbotController::class, 'destroyConversation'])->name('chatbot.conversations.destroy');
+    Route::delete('/chatbot/history', [ChatbotController::class, 'clearHistory'])->name('chatbot.history.clear');
+    Route::post('/chatbot/ask', [ChatbotController::class, 'ask'])->name('chatbot.ask');
+    Route::post('/chatbot/messages/{message}/feedback', [ChatbotController::class, 'feedback'])->name('chatbot.messages.feedback');
+    Route::post('/chatbot/messages/{message}/report', [ChatbotController::class, 'report'])->name('chatbot.messages.report');
+
+    // Course Registration Assistant
+    Route::get('/registration-assistant', [RegistrationAssistantController::class, 'index'])->name('registration.index');
+    Route::post('/registration-assistant/routines', [RegistrationAssistantController::class, 'storeRoutine'])->name('registration.routines.store');
+    Route::patch('/registration-assistant/routines/{routine}', [RegistrationAssistantController::class, 'updateRoutine'])->name('registration.routines.update');
+    Route::post('/registration-assistant/routines/{routine}/duplicate', [RegistrationAssistantController::class, 'duplicateRoutine'])->name('registration.routines.duplicate');
+    Route::delete('/registration-assistant/routines/{routine}', [RegistrationAssistantController::class, 'destroyRoutine'])->name('registration.routines.destroy');
+    Route::patch('/registration-assistant/routines/{routine}/prefer', [RegistrationAssistantController::class, 'setPreferred'])->name('registration.routines.prefer');
+    Route::post('/registration-assistant/routines/{routine}/courses', [RegistrationAssistantController::class, 'addCourse'])->name('registration.routines.courses.add');
+    Route::delete('/registration-assistant/routines/{routine}/courses/{course}', [RegistrationAssistantController::class, 'removeCourse'])->name('registration.routines.courses.remove');
+    Route::get('/registration-assistant/routines/{routine}/export-pdf', [RegistrationAssistantController::class, 'exportPreferredPdf'])->name('registration.routines.export-pdf');
+    Route::post('/registration-assistant/completed-courses/toggle', [RegistrationAssistantController::class, 'toggleCompletedCourse'])->name('registration.completed.toggle');
+
     // Lost & Found
     Route::get('/lost-found', [LostFoundController::class, 'index'])
         ->name('lost-found.index');
@@ -774,6 +810,31 @@ Route::middleware(['auth', 'admin'])
             ->name('faculty.store');
         Route::patch('faculty/{facultyProfile}/toggle-verify', [FacultyController::class, 'toggleVerify'])
             ->name('faculty.toggle-verify');
+
+        // Member 5 Admin: Crowdfunding & Clubs
+        Route::get('crowdfunding', [CrowdfundingController::class, 'adminIndex'])->name('crowdfunding.index');
+        Route::patch('crowdfunding/{campaign}/approve', [CrowdfundingController::class, 'approve'])->name('crowdfunding.approve');
+        Route::patch('crowdfunding/{campaign}/reject', [CrowdfundingController::class, 'reject'])->name('crowdfunding.reject');
+        Route::patch('crowdfunding/{campaign}/suspend', [CrowdfundingController::class, 'suspend'])->name('crowdfunding.suspend');
+        Route::patch('crowdfunding/{campaign}/deadline', [CrowdfundingController::class, 'extendDeadline'])->name('crowdfunding.deadline');
+        Route::post('clubs', [CrowdfundingController::class, 'storeClub'])->name('clubs.store');
+        Route::patch('clubs/{club}/representative', [CrowdfundingController::class, 'assignClubRep'])->name('clubs.rep');
+
+        // Member 5 Admin: AI Chatbot Knowledge Base & Review
+        Route::get('chatbot', [ChatbotController::class, 'adminIndex'])->name('chatbot.index');
+        Route::post('chatbot/documents', [ChatbotController::class, 'storeDocument'])->name('chatbot.documents.store');
+        Route::patch('chatbot/documents/{document}/status', [ChatbotController::class, 'updateDocumentStatus'])->name('chatbot.documents.status');
+        Route::patch('chatbot/documents/{document}', [ChatbotController::class, 'updateDocument'])->name('chatbot.documents.update');
+        Route::delete('chatbot/documents/{document}', [ChatbotController::class, 'destroyDocument'])->name('chatbot.documents.destroy');
+        Route::post('chatbot/settings', [ChatbotController::class, 'updateSettings'])->name('chatbot.settings.update');
+
+        // Member 5 Admin: Course Registration Assistant Rules & Metadata
+        Route::get('registration-assistant', [RegistrationAssistantController::class, 'adminIndex'])->name('registration.index');
+        Route::patch('registration-assistant/courses/{course}', [RegistrationAssistantController::class, 'updateCourseMetadata'])->name('registration.courses.update');
+        Route::patch('registration-assistant/sections/{section}', [RegistrationAssistantController::class, 'updateSectionMetadata'])->name('registration.sections.update');
+        Route::post('registration-assistant/degree-plan', [RegistrationAssistantController::class, 'storeDegreePlanItem'])->name('registration.degree-plan.store');
+        Route::delete('registration-assistant/degree-plan/{item}', [RegistrationAssistantController::class, 'destroyDegreePlanItem'])->name('registration.degree-plan.destroy');
+        Route::post('registration-assistant/rules', [RegistrationAssistantController::class, 'updateRule'])->name('registration.rules.update');
     });
 
 require __DIR__.'/settings.php';

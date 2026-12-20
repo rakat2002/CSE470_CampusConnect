@@ -20,6 +20,7 @@ class ContentReport extends Model
         'ride' => Ride::class,
         'housing_post' => HousingPost::class,
         'transport_route' => TransportRoute::class,
+        'crowdfunding_campaign' => CrowdfundingCampaign::class,
     ];
 
     protected $fillable = [

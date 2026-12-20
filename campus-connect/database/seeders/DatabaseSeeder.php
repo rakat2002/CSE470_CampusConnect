@@ -89,10 +89,13 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 6. Member 5: Weekly Newsletter & Campus Memory Gallery
+        // 6. Member 5: Weekly Newsletter, Memory Gallery, Crowdfunding, AI Chatbot & Course Registration Assistant
         $this->call([
             NewsletterDemoSeeder::class,
             GalleryDemoSeeder::class,
+            CrowdfundingDemoSeeder::class,
+            ChatbotDemoSeeder::class,
+            RegistrationAssistantDemoSeeder::class,
         ]);
 
                 // 7. Member 2: second demo admin, Borrowing Hub, Campus Queue and Campus Food

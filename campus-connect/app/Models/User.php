@@ -115,6 +115,38 @@ public function lostFoundClaims(): HasMany
         return $this->hasMany(GalleryItem::class);
     }
 
+    // Member 5: Crowdfunding, Clubs, Chatbot, Course Registration Assistant
+
+    public function representedClubs(): HasMany
+    {
+        return $this->hasMany(Club::class, 'representative_id');
+    }
+
+    public function crowdfundingCampaigns(): HasMany
+    {
+        return $this->hasMany(CrowdfundingCampaign::class);
+    }
+
+    public function crowdfundingDonations(): HasMany
+    {
+        return $this->hasMany(CrowdfundingDonation::class);
+    }
+
+    public function chatbotConversations(): HasMany
+    {
+        return $this->hasMany(ChatbotConversation::class);
+    }
+
+    public function completedCourses(): HasMany
+    {
+        return $this->hasMany(StudentCompletedCourse::class);
+    }
+
+    public function dummyRoutines(): HasMany
+    {
+        return $this->hasMany(DummyRoutine::class);
+    }
+
     // Study Buddy Finder
 public function studyBuddyPosts(): HasMany
 {

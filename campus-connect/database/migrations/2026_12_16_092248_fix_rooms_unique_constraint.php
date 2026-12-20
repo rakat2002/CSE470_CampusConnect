@@ -34,10 +34,16 @@ return new class extends Migration
         $indexes = collect(Schema::getIndexes('rooms'));
 
         if (!$indexes->contains('name', 'rooms_location_unique')) {
-            DB::statement(
-                'CREATE UNIQUE INDEX rooms_location_unique
-                ON rooms (building(100), floor(20), block(20), room_number(20))'
-            );
+            if (DB::getDriverName() === 'sqlite') {
+                Schema::table('rooms', function (Blueprint $table) {
+                    $table->unique(['building', 'floor', 'block', 'room_number'], 'rooms_location_unique');
+                });
+            } else {
+                DB::statement(
+                    'CREATE UNIQUE INDEX rooms_location_unique
+                    ON rooms (building(100), floor(20), block(20), room_number(20))'
+                );
+            }
         }
     }
 

@@ -56,9 +56,13 @@ class AdminController extends Controller
 
         $visibleFeedback = Feedback::where('status', 'visible');
 
-        // Feedback trends
+        // Feedback trends (SQLite + MySQL compatible)
+        $monthExpr = \Illuminate\Support\Facades\DB::getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m', created_at)"
+            : "DATE_FORMAT(created_at, '%Y-%m')";
+
         $feedbackTrends = Feedback::where('status', 'visible')
-            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month")
+            ->selectRaw("{$monthExpr} as month")
             ->selectRaw('COUNT(*) as total')
             ->selectRaw('ROUND(AVG(rating), 1) as average_rating')
             ->groupBy('month')

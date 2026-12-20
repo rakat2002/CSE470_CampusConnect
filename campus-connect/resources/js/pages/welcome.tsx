@@ -1,388 +1,961 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { dashboard, login } from '@/routes';
-import { register } from '@/routes';
+import {
+    ArrowRight,
+    Bot,
+    Briefcase,
+    Bus,
+    CalendarCheck2,
+    CalendarClock,
+    CalendarDays,
+    Car,
+    ChartNoAxesCombined,
+    CheckCircle2,
+    ClipboardList,
+    Compass,
+    DoorOpen,
+    FileText,
+    GraduationCap,
+    HandHeart,
+    HeartPulse,
+    Home,
+    Images,
+    Mail,
+    MessageCircleQuestion,
+    Newspaper,
+    PackageOpen,
+    Search,
+    ShieldAlert,
+    ShieldCheck,
+    ShoppingBag,
+    Sparkles,
+    Star,
+    Ticket,
+    Users,
+    UtensilsCrossed,
+    X,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { dashboard, login, register } from '@/routes';
 
-export default function Welcome() {
-    const { auth } = usePage().props;
+interface WelcomeStats {
+    members: number;
+    active_campaigns: number;
+    total_raised: number;
+    kb_documents: number;
+    newsletter_editions: number;
+    gallery_items: number;
+    listings: number;
+    donors: number;
+    faculty: number;
+    rooms: number;
+    resources: number;
+    questions: number;
+    food_items: number;
+    borrow_items: number;
+    queue_services: number;
+    collab_posts: number;
+    study_buddy_posts: number;
+    lost_found_items: number;
+    transport_routes: number;
+    academic_events: number;
+    campus_events: number;
+    rides: number;
+    housing_posts: number;
+    alumni: number;
+}
+
+interface FeaturedCampaign {
+    id: number;
+    title: string;
+    category: string;
+    organizer: string;
+    raised_amount: number;
+    target_amount: number;
+    progress_percent: number;
+}
+
+interface LatestEdition {
+    id: number;
+    edition_number: number | string;
+    title: string;
+    summary?: string | null;
+    published_at?: string | null;
+}
+
+type CategoryKey = 'all' | 'academic' | 'ai_media' | 'community' | 'services' | 'admin';
+
+interface ModuleItem {
+    title: string;
+    desc: string;
+    category: Exclude<CategoryKey, 'all'>;
+    icon: React.ComponentType<{ className?: string }>;
+    href: string;
+    badge?: string;
+    color: string;
+    statKey?: keyof WelcomeStats;
+    statLabel?: string;
+    highlights: string[];
+    adminOnly?: boolean;
+}
+
+const CATEGORIES: { key: CategoryKey; label: string }[] = [
+    { key: 'all', label: 'All Features' },
+    { key: 'academic', label: 'Academic & Advising' },
+    { key: 'ai_media', label: 'AI, News & Media' },
+    { key: 'community', label: 'Community & Care' },
+    { key: 'services', label: 'Daily Campus Life' },
+    { key: 'admin', label: 'Admin & Moderation' },
+];
+
+const ALL_MODULES: ModuleItem[] = [
+    {
+        title: 'Course Registration Assistant',
+        desc: 'Build multiple pre-advising dummy routines with live clash detection, prerequisites, seat tracking, and PDF/PNG export.',
+        category: 'academic',
+        icon: CalendarCheck2,
+        href: '/registration-assistant',
+        badge: 'Interactive',
+        color: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60',
+        highlights: ['Multi-routine comparison', 'Overlap & lab conflict guard', 'One-click PDF & PNG export'],
+    },
+    {
+        title: 'Find a Free Classroom',
+        desc: 'Check live empty classrooms and labs across buildings and floors using the official uploaded class routine.',
+        category: 'academic',
+        icon: DoorOpen,
+        href: '/classrooms',
+        color: 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60',
+        statKey: 'rooms',
+        statLabel: 'rooms',
+        highlights: ['Current & future slot search', 'Filter by building, floor & lab', 'Respects exam reservations'],
+    },
+    {
+        title: 'Semester Calendar',
+        desc: 'Official university calendar covering semester dates, holidays, breaks, and session filters.',
+        category: 'academic',
+        icon: CalendarDays,
+        href: '/semester-calendar',
+        color: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60',
+        highlights: ['Admin-published schedules', 'Department & session filters', 'Change notifications'],
+    },
+    {
+        title: 'Academic Events & Deadlines',
+        desc: 'Track advising dates, registration windows, add/drop deadlines, midterms, and finals in one timeline.',
+        category: 'academic',
+        icon: CalendarClock,
+        href: '/academic-events',
+        color: 'text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60',
+        statKey: 'academic_events',
+        statLabel: 'events',
+        highlights: ['Automated reminders', 'Midterm & final schedules', 'Personal department view'],
+    },
+    {
+        title: 'Personal Study Planner',
+        desc: 'Private notes and course-linked to-do checklists with priorities, due dates, and overdue highlighting.',
+        category: 'academic',
+        icon: ClipboardList,
+        href: '/study-planner',
+        color: 'text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-950/60',
+        highlights: ['100% private per student', 'Clear completed tasks', 'Course-linked notes & tasks'],
+    },
+    {
+        title: 'Academic Study Analytics',
+        desc: 'Track weekly & monthly task completion rates, course workload, and rule-based progress insights.',
+        category: 'academic',
+        icon: ChartNoAxesCombined,
+        href: '/study-analytics',
+        color: 'text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/60',
+        highlights: ['Course-wise completion charts', 'Weekly workload forecast', 'Actionable progress insights'],
+    },
+    {
+        title: 'Study Resources Hub',
+        desc: 'Share and download verified lecture notes, slides, PDFs, and study materials organized by course code.',
+        category: 'academic',
+        icon: FileText,
+        href: '/resources',
+        color: 'text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/60',
+        statKey: 'resources',
+        statLabel: 'files',
+        highlights: ['PDF, DOCX, PPTX, JPG, PNG', 'Instant course search', 'Moderation & report tools'],
+    },
+    {
+        title: 'Academic Q&A Help',
+        desc: 'Ask course questions, discuss solutions with peers, and mark the single best accepted answer.',
+        category: 'academic',
+        icon: MessageCircleQuestion,
+        href: '/questions',
+        color: 'text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60',
+        statKey: 'questions',
+        statLabel: 'questions',
+        highlights: ['Accepted answer badges', 'Course & topic tagging', 'Student report workflow'],
+    },
+    {
+        title: 'Faculty Directory',
+        desc: 'Browse faculty profiles, departments, designations, research interests, and consultation hours.',
+        category: 'academic',
+        icon: GraduationCap,
+        href: '/faculty',
+        color: 'text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60',
+        statKey: 'faculty',
+        statLabel: 'faculty',
+        highlights: ['Search by department/course', 'Office room & email info', 'Consultation hours overview'],
+    },
+    {
+        title: 'Campus AI Chatbot',
+        desc: 'Bilingual English & বাংলা assistant powered by Gemini 3.5 Flash-Lite grounded strictly in approved university docs.',
+        category: 'ai_media',
+        icon: Bot,
+        href: '/chatbot',
+        badge: 'Gemini AI',
+        color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60',
+        statKey: 'kb_documents',
+        statLabel: 'approved docs',
+        highlights: ['English & বাংলা answers', 'Source citations every reply', 'Auto keyword fallback & quota'],
+    },
+    {
+        title: 'Weekly Campus Newsletter',
+        desc: 'Curated weekly editions spotlighting campus events, club achievements, scholarships, and research.',
+        category: 'ai_media',
+        icon: Newspaper,
+        href: '/newsletter',
+        color: 'text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/60',
+        statKey: 'newsletter_editions',
+        statLabel: 'editions',
+        highlights: ['Edition archive & search', 'Bookmark favorite articles', 'Club/faculty submissions'],
+    },
+    {
+        title: 'Campus Memory Gallery',
+        desc: 'Event-based photo albums and YouTube video highlights with likes, comments, and chronological timeline.',
+        category: 'ai_media',
+        icon: Images,
+        href: '/gallery',
+        color: 'text-pink-600 dark:text-pink-400 bg-pink-50 dark:bg-pink-950/60',
+        statKey: 'gallery_items',
+        statLabel: 'memories',
+        highlights: ['Photo uploads + YouTube embeds', 'Likes & comment threads', 'Filter by year & category'],
+    },
+    {
+        title: 'Crowdfunding & Charity Hub',
+        desc: 'Support verified medical, emergency, and club fundraising drives with simulated bKash demo checkout & PDF receipts.',
+        category: 'community',
+        icon: HandHeart,
+        href: '/crowdfunding',
+        badge: 'bKash',
+        color: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60',
+        statKey: 'active_campaigns',
+        statLabel: 'campaigns',
+        highlights: ['Instant bKash checkout', 'Unique receipt reference & PDF', 'Admin approval & history'],
+    },
+    {
+        title: 'Campus Events',
+        desc: 'Discover, submit, and register for free university & club events with seat limits and reminders.',
+        category: 'community',
+        icon: CalendarDays,
+        href: '/events',
+        color: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60',
+        statKey: 'campus_events',
+        statLabel: 'events',
+        highlights: ['Admin approval & seat limits', 'One-click registration & cancel', '1-day event reminders'],
+    },
+    {
+        title: 'Carpool & Ride Sharing',
+        desc: 'Share campus commute rides with peers, request seats, and coordinate safely after acceptance.',
+        category: 'services',
+        icon: Car,
+        href: '/rides',
+        color: 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60',
+        statKey: 'rides',
+        statLabel: 'open rides',
+        highlights: ['Single & recurring ride offers', 'Seat request & auto-full lock', 'Contact shared on accept'],
+    },
+    {
+        title: 'Housing & Roommate Finder',
+        desc: 'Find verified student rooms, hostel seats, flats, and compatible campus roommates.',
+        category: 'services',
+        icon: Home,
+        href: '/housing',
+        color: 'text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60',
+        statKey: 'housing_posts',
+        statLabel: 'listings',
+        highlights: ['Rooms, flats & shared seats', 'Gender & lifestyle preferences', 'Inquiry & accept workflow'],
+    },
+    {
+        title: 'Alumni Directory',
+        desc: 'Connect with verified university alumni for career guidance, networking, and mentorship.',
+        category: 'community',
+        icon: Briefcase,
+        href: '/alumni',
+        color: 'text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60',
+        statKey: 'alumni',
+        statLabel: 'verified alumni',
+        highlights: ['Admin-verified alumni profiles', 'Privacy controls per field', 'Mentorship request workflow'],
+    },
+    {
+        title: 'Blood Donation Network',
+        desc: 'Find eligible donors quickly by blood group and area while keeping donor phone numbers protected until accepted.',
+        category: 'community',
+        icon: HeartPulse,
+        href: '/blood/donors',
+        color: 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/60',
+        statKey: 'donors',
+        statLabel: 'donors',
+        highlights: ['Donor availability toggle', 'Donation gap safety rules', 'Verified donor directory'],
+    },
+    {
+        title: 'Student Collaboration Hub',
+        desc: 'Recruit teammates for CSE projects, assignments, theses, case studies, and hackathons with team limits.',
+        category: 'community',
+        icon: Users,
+        href: '/collaboration',
+        color: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60',
+        statKey: 'collab_posts',
+        statLabel: 'open teams',
+        highlights: ['Join requests & Student ID invites', 'Automatic Full team lock', 'Section & skill filtering'],
+    },
+    {
+        title: 'Study Buddy Finder',
+        desc: 'Match with peers for temporary or regular weekly study sessions with built-in private chat.',
+        category: 'community',
+        icon: Compass,
+        href: '/study-buddy',
+        color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/60',
+        statKey: 'study_buddy_posts',
+        statLabel: 'sessions',
+        highlights: ['Online & in-person modes', 'Private connected buddy chat', 'Course & schedule filters'],
+    },
+    {
+        title: 'Feedback & Rating',
+        desc: 'Rate courses, labs, cafeteria, transport, and CampusConnect features anonymously or with your name.',
+        category: 'community',
+        icon: Star,
+        href: '/feedback',
+        color: 'text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-950/60',
+        highlights: ['1–5 star reviews & trends', 'Anonymous posting option', 'One active review per target'],
+    },
+    {
+        title: 'Campus Marketplace',
+        desc: 'Buy and sell new or used student items on campus safely with reservation status and built-in chat.',
+        category: 'services',
+        icon: ShoppingBag,
+        href: '/marketplace',
+        color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60',
+        statKey: 'listings',
+        statLabel: 'for sale',
+        highlights: ['Offline cash-on-campus model', 'Sell & manage own listings', 'Linked Buyer-Seller Inbox'],
+    },
+    {
+        title: 'Buyer-Seller & Claim Inbox',
+        desc: 'Dedicated in-app messaging threads for marketplace offers and lost-and-found claim handovers.',
+        category: 'services',
+        icon: Mail,
+        href: '/inbox',
+        color: 'text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800',
+        highlights: ['Private 1-on-1 threads', 'Safe coordination without phone leaks', 'Linked to listings & claims'],
+    },
+    {
+        title: 'Smart Campus Borrowing Hub',
+        desc: 'Borrow calculators, power banks, umbrellas & university gear with approval, pickup, and return tracking.',
+        category: 'services',
+        icon: PackageOpen,
+        href: '/borrow',
+        color: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60',
+        statKey: 'borrow_items',
+        statLabel: 'items',
+        highlights: ['University & peer lending', 'Live available quantity count', 'Overdue tracking & desk view'],
+    },
+    {
+        title: 'Campus Food Delivery',
+        desc: 'Order affordable homemade meals from student kitchens with daily portion limits, carts, and reviews.',
+        category: 'services',
+        icon: UtensilsCrossed,
+        href: '/food',
+        color: 'text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/60',
+        statKey: 'food_items',
+        statLabel: 'dishes',
+        highlights: ['Multi-seller cart splitting', 'Pickup & campus delivery', 'Seller kitchen dashboard'],
+    },
+    {
+        title: 'Smart Campus Queue & Tokens',
+        desc: 'Skip long lines at Registrar, Accounts, and ID offices with live virtual token numbers and wait times.',
+        category: 'services',
+        icon: Ticket,
+        href: '/queue',
+        color: 'text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/60',
+        statKey: 'queue_services',
+        statLabel: 'counters',
+        highlights: ['Daily 001/015 token numbers', 'Live position & wait estimate', 'Office hours & pause control'],
+    },
+    {
+        title: 'Lost & Found',
+        desc: 'Report missing belongings or found items with private identifying details and claim verification.',
+        category: 'services',
+        icon: Search,
+        href: '/lost-found',
+        color: 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800',
+        statKey: 'lost_found_items',
+        statLabel: 'posts',
+        highlights: ['Private verification clues', 'Claim & handover messaging', 'Auto-hide resolved posts'],
+    },
+    {
+        title: 'Transport Schedule',
+        desc: 'Check official university bus routes, ordered stops, and arrival schedules across campus zones.',
+        category: 'services',
+        icon: Bus,
+        href: '/transport',
+        color: 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60',
+        statKey: 'transport_routes',
+        statLabel: 'routes',
+        highlights: ['Route & stop listings', 'Easy timing reference', 'Admin-maintained schedules'],
+    },
+    {
+        title: 'Central Admin Panel',
+        desc: 'Approve marketplace, blood donors, lost & found, feedback categories, and monitor platform trends.',
+        category: 'admin',
+        icon: ShieldCheck,
+        href: '/admin',
+        badge: 'Admin',
+        color: 'text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60',
+        highlights: ['Unified approval queues', 'Feedback & rating analytics', 'Admin-only route protection'],
+        adminOnly: true,
+    },
+    {
+        title: 'Content Reports Console',
+        desc: 'Review student-flagged resources, Q&A replies, food items, gallery media, newsletter & campaigns.',
+        category: 'admin',
+        icon: ShieldAlert,
+        href: '/content-reports',
+        badge: 'Admin',
+        color: 'text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60',
+        highlights: ['Polymorphic report review', 'Hide, suspend, or dismiss', 'Self-review conflict guard'],
+        adminOnly: true,
+    },
+];
+
+const QUICK_STATS_LABELS: { key: keyof WelcomeStats; label: string; prefix?: string }[] = [
+    { key: 'members', label: 'Campus Members' },
+    { key: 'total_raised', label: 'Donations Verified', prefix: '৳' },
+    { key: 'kb_documents', label: 'AI Knowledge Docs' },
+    { key: 'resources', label: 'Study Resources' },
+    { key: 'listings', label: 'Marketplace Items' },
+    { key: 'rooms', label: 'Mapped Classrooms' },
+];
+
+export default function Welcome({
+    stats,
+    featuredCampaigns = [],
+    latestEdition = null,
+}: {
+    stats?: Partial<WelcomeStats>;
+    featuredCampaigns?: FeaturedCampaign[];
+    latestEdition?: LatestEdition | null;
+}) {
+    const { auth } = usePage().props as unknown as {
+        auth: { user: { name: string; role?: string } | null };
+    };
+
+    const [activeCategory, setActiveCategory] = useState<CategoryKey>('all');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [previewModule, setPreviewModule] = useState<ModuleItem | null>(ALL_MODULES[0]);
+
+    const s: WelcomeStats = {
+        members: 0,
+        active_campaigns: 0,
+        total_raised: 0,
+        kb_documents: 0,
+        newsletter_editions: 0,
+        gallery_items: 0,
+        listings: 0,
+        donors: 0,
+        faculty: 0,
+        rooms: 0,
+        resources: 0,
+        questions: 0,
+        food_items: 0,
+        borrow_items: 0,
+        queue_services: 0,
+        collab_posts: 0,
+        study_buddy_posts: 0,
+        lost_found_items: 0,
+        transport_routes: 0,
+        academic_events: 0,
+        campus_events: 0,
+        rides: 0,
+        housing_posts: 0,
+        alumni: 0,
+        ...stats,
+    };
+
+    const filteredModules = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return ALL_MODULES.filter((m) => {
+            const catMatch = activeCategory === 'all' || m.category === activeCategory;
+            const searchMatch =
+                !q ||
+                m.title.toLowerCase().includes(q) ||
+                m.desc.toLowerCase().includes(q) ||
+                m.highlights.some((h) => h.toLowerCase().includes(q));
+            return catMatch && searchMatch;
+        });
+    }, [activeCategory, searchQuery]);
+
+    const isAdmin = auth?.user?.role === 'admin';
 
     return (
         <>
-            <Head title="Welcome" />
-            <div className="flex min-h-screen flex-col items-center bg-[#FDFDFC] p-6 text-[#1b1b18] lg:justify-center lg:p-8 dark:bg-[#0a0a0a]">
-                <header className="mb-6 w-full max-w-[335px] text-sm not-has-[nav]:hidden lg:max-w-4xl">
-                    <nav className="flex items-center justify-end gap-4">
-                        {auth.user ? (
-                            <Link
-                                href={dashboard()}
-                                className="inline-block rounded-sm border border-[#19140035] px-5 py-1.5 text-sm leading-normal text-[#1b1b18] hover:border-[#1915014a] dark:border-[#3E3E3A] dark:text-[#EDEDEC] dark:hover:border-[#62605b]"
-                            >
-                                Dashboard
-                            </Link>
-                        ) : (
-                            <>
+            <Head title="CampusConnect — Unified University Life Platform" />
+            <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-blue-50/40 text-slate-900 dark:from-[#070b14] dark:via-[#0b1020] dark:to-[#070b14] dark:text-slate-100">
+                {/* Sticky Header */}
+                <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0b1020]/85">
+                    <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+                        <Link href="/" className="flex items-center gap-2.5">
+                            <div className="flex size-9 items-center justify-center rounded-xl bg-[var(--brand)] text-[var(--brand-foreground)] shadow-sm">
+                                <GraduationCap className="size-5" />
+                            </div>
+                            <div className="flex flex-col leading-tight">
+                                <span className="text-base font-bold tracking-tight">
+                                    Campus<span className="text-[var(--brand)]">Connect</span>
+                                </span>
+                                <span className="text-[10px] font-medium tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                                    {ALL_MODULES.length} Integrated Modules
+                                </span>
+                            </div>
+                        </Link>
+
+                        <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex dark:text-slate-300">
+                            <a href="#explorer" className="transition hover:text-[var(--brand)]">
+                                Explore Modules
+                            </a>
+                            <a href="#spotlight" className="transition hover:text-[var(--brand)]">
+                                Live Activity
+                            </a>
+                            <a href="#architecture" className="transition hover:text-[var(--brand)]">
+                                Security & Trust
+                            </a>
+                        </nav>
+
+                        <div className="flex items-center gap-2.5">
+                            {auth?.user ? (
                                 <Link
-                                    href={login()}
-                                    className="inline-block rounded-sm border border-transparent px-5 py-1.5 text-sm leading-normal text-[#1b1b18] hover:border-[#19140035] dark:text-[#EDEDEC] dark:hover:border-[#3E3E3A]"
+                                    href={dashboard()}
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-[var(--brand-foreground)] shadow-sm transition hover:opacity-90"
                                 >
-                                    Log in
+                                    Dashboard
+                                    <ArrowRight className="size-4" />
                                 </Link>
-                                <Link
-                                    href={register()}
-                                    className="inline-block rounded-sm border border-[#19140035] px-5 py-1.5 text-sm leading-normal text-[#1b1b18] hover:border-[#1915014a] dark:border-[#3E3E3A] dark:text-[#EDEDEC] dark:hover:border-[#62605b]"
-                                >
-                                    Register
-                                </Link>
-                            </>
-                        )}
-                    </nav>
+                            ) : (
+                                <>
+                                    <Link
+                                        href={login()}
+                                        className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                                    >
+                                        Log in
+                                    </Link>
+                                    <Link
+                                        href={register()}
+                                        className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-[var(--brand-foreground)] shadow-sm transition hover:opacity-90"
+                                    >
+                                        Get Started
+                                    </Link>
+                                </>
+                            )}
+                        </div>
+                    </div>
                 </header>
-                <div className="flex w-full items-center justify-center opacity-100 transition-opacity duration-750 lg:grow starting:opacity-0">
-                    <main className="flex w-full max-w-[335px] flex-col-reverse lg:max-w-4xl lg:flex-row">
-                        <div className="flex-1 rounded-br-lg rounded-bl-lg bg-white p-6 pb-12 text-[13px] leading-[20px] shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] lg:rounded-tl-lg lg:rounded-br-none lg:p-20 dark:bg-[#161615] dark:text-[#EDEDEC] dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]">
-                            <h1 className="mb-1 font-medium">
-                                Let's get started
+
+                {/* Hero Section */}
+                <section className="relative overflow-hidden">
+                    <div className="pointer-events-none absolute -top-28 left-1/2 h-[440px] w-[960px] -translate-x-1/2 rounded-full bg-[var(--brand)]/10 blur-3xl dark:bg-[var(--brand)]/20" />
+                    <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-20">
+                        <div className="lg:col-span-7">
+                            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1 text-xs font-semibold text-[var(--brand)] dark:border-blue-900 dark:bg-blue-950/60">
+                                <Sparkles className="size-3.5 text-[var(--gold)]" />
+                                CSE470 Complete Campus Ecosystem • {ALL_MODULES.length} Live Tools
+                            </div>
+
+                            <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl dark:text-white">
+                                One smart platform for{' '}
+                                <span className="text-[var(--brand)]">everything</span> on campus.
                             </h1>
-                            <p className="mb-2 text-[#706f6c] dark:text-[#A1A09A]">
-                                Laravel has an incredibly rich ecosystem.
-                                <br />
-                                We suggest starting with the following.
+
+                            <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
+                                Plan clash-free advising routines, chat with our bilingual Gemini AI assistant, support verified causes via <strong>bKash Checkout</strong>, book office tokens, order homemade meals, borrow gear, find teammates, and discover campus life.
                             </p>
-                            <ul className="mb-4 flex flex-col lg:mb-6">
-                                <li className="relative flex items-center gap-4 py-2 before:absolute before:top-1/2 before:bottom-0 before:left-[0.4rem] before:border-l before:border-[#e3e3e0] dark:before:border-[#3E3E3A]">
-                                    <span className="relative bg-white py-1 dark:bg-[#161615]">
-                                        <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#e3e3e0] bg-[#FDFDFC] shadow-[0px_0px_1px_0px_rgba(0,0,0,0.03),0px_1px_2px_0px_rgba(0,0,0,0.06)] dark:border-[#3E3E3A] dark:bg-[#161615]">
-                                            <span className="h-1.5 w-1.5 rounded-full bg-[#dbdbd7] dark:bg-[#3E3E3A]" />
-                                        </span>
-                                    </span>
-                                    <span>
-                                        Read the
-                                        <a
-                                            href="https://laravel.com/docs"
-                                            target="_blank"
-                                            className="ml-1 inline-flex items-center space-x-1 font-medium text-[#f53003] underline underline-offset-4 dark:text-[#FF4433]"
-                                        >
-                                            <span>Documentation</span>
-                                            <svg
-                                                width={10}
-                                                height={11}
-                                                viewBox="0 0 10 11"
-                                                fill="none"
-                                                xmlns="http://www.w3.org/2000/svg"
-                                                className="h-2.5 w-2.5"
-                                            >
-                                                <path
-                                                    d="M7.70833 6.95834V2.79167H3.54167M2.5 8L7.5 3.00001"
-                                                    stroke="currentColor"
-                                                    strokeLinecap="square"
-                                                />
-                                            </svg>
-                                        </a>
-                                    </span>
-                                </li>
-                                <li className="relative flex items-center gap-4 py-2 before:absolute before:top-0 before:bottom-1/2 before:left-[0.4rem] before:border-l before:border-[#e3e3e0] dark:before:border-[#3E3E3A]">
-                                    <span className="relative bg-white py-1 dark:bg-[#161615]">
-                                        <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#e3e3e0] bg-[#FDFDFC] shadow-[0px_0px_1px_0px_rgba(0,0,0,0.03),0px_1px_2px_0px_rgba(0,0,0,0.06)] dark:border-[#3E3E3A] dark:bg-[#161615]">
-                                            <span className="h-1.5 w-1.5 rounded-full bg-[#dbdbd7] dark:bg-[#3E3E3A]" />
-                                        </span>
-                                    </span>
-                                    <span>
-                                        Watch video tutorials at
-                                        <a
-                                            href="https://laracasts.com"
-                                            target="_blank"
-                                            className="ml-1 inline-flex items-center space-x-1 font-medium text-[#f53003] underline underline-offset-4 dark:text-[#FF4433]"
-                                        >
-                                            <span>Laracasts</span>
-                                            <svg
-                                                width={10}
-                                                height={11}
-                                                viewBox="0 0 10 11"
-                                                fill="none"
-                                                xmlns="http://www.w3.org/2000/svg"
-                                                className="h-2.5 w-2.5"
-                                            >
-                                                <path
-                                                    d="M7.70833 6.95834V2.79167H3.54167M2.5 8L7.5 3.00001"
-                                                    stroke="currentColor"
-                                                    strokeLinecap="square"
-                                                />
-                                            </svg>
-                                        </a>
-                                    </span>
-                                </li>
-                            </ul>
-                            <ul className="flex gap-3 text-sm leading-normal">
-                                <li>
-                                    <a
-                                        href="https://cloud.laravel.com"
-                                        target="_blank"
-                                        className="inline-block rounded-sm border border-black bg-[#1b1b18] px-5 py-1.5 text-sm leading-normal text-white hover:border-black hover:bg-black dark:border-[#eeeeec] dark:bg-[#eeeeec] dark:text-[#1C1C1A] dark:hover:border-white dark:hover:bg-white"
+
+                            <div className="mt-7 flex flex-wrap items-center gap-3">
+                                <Link
+                                    href={auth?.user ? dashboard() : register()}
+                                    className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand)] px-6 py-3 text-sm font-semibold text-[var(--brand-foreground)] shadow-md transition hover:opacity-95"
+                                >
+                                    {auth?.user ? 'Open Dashboard' : 'Create Student Account'}
+                                    <ArrowRight className="size-4" />
+                                </Link>
+                                <a
+                                    href="#explorer"
+                                    className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                                >
+                                    Explore All {ALL_MODULES.length} Features
+                                </a>
+                            </div>
+
+                            {/* Live Stat Pills */}
+                            <div className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                {QUICK_STATS_LABELS.map((item) => (
+                                    <div
+                                        key={item.key}
+                                        className="rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-2.5 backdrop-blur dark:border-slate-800 dark:bg-slate-900/70"
                                     >
-                                        Deploy now
-                                    </a>
-                                </li>
-                            </ul>
+                                        <p className="text-lg font-extrabold text-[var(--brand)]">
+                                            {item.prefix ?? ''}
+                                            {Number(s[item.key] ?? 0).toLocaleString()}
+                                        </p>
+                                        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                            {item.label}
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
                         </div>
-                        <div className="relative -mb-px aspect-[335/364] w-full shrink-0 overflow-hidden rounded-t-lg bg-[#fff2f2] lg:mb-0 lg:-ml-px lg:aspect-auto lg:w-[438px] lg:rounded-t-none lg:rounded-r-lg dark:bg-[#1D0002]">
-                            {/* Laravel Logo */}
-                            <svg
-                                className="w-full max-w-none translate-y-0 text-[#F53003] opacity-100 transition-all duration-750 dark:text-[#F61500] starting:opacity-0 motion-safe:starting:translate-y-6"
-                                viewBox="0 0 438 104"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                            >
-                                <path
-                                    d="M17.2036 -3H0V102.197H49.5189V86.7187H17.2036V-3Z"
-                                    fill="currentColor"
-                                />
-                                <path
-                                    d="M110.256 41.6337C108.061 38.1275 104.945 35.3731 100.905 33.3681C96.8667 31.3647 92.8016 30.3618 88.7131 30.3618C83.4247 30.3618 78.5885 31.3389 74.201 33.2923C69.8111 35.2456 66.0474 37.928 62.9059 41.3333C59.7643 44.7401 57.3198 48.6726 55.5754 53.1293C53.8287 57.589 52.9572 62.274 52.9572 67.1813C52.9572 72.1925 53.8287 76.8995 55.5754 81.3069C57.3191 85.7173 59.7636 89.6241 62.9059 93.0293C66.0474 96.4361 69.8119 99.1155 74.201 101.069C78.5885 103.022 83.4247 103.999 88.7131 103.999C92.8016 103.999 96.8667 102.997 100.905 100.994C104.945 98.9911 108.061 96.2359 110.256 92.7282V102.195H126.563V32.1642H110.256V41.6337ZM108.76 75.7472C107.762 78.4531 106.366 80.8078 104.572 82.8112C102.776 84.8161 100.606 86.4183 98.0637 87.6206C95.5202 88.823 92.7004 89.4238 89.6103 89.4238C86.5178 89.4238 83.7252 88.823 81.2324 87.6206C78.7388 86.4183 76.5949 84.8161 74.7998 82.8112C73.004 80.8078 71.6319 78.4531 70.6856 75.7472C69.7356 73.0421 69.2644 70.1868 69.2644 67.1821C69.2644 64.1758 69.7356 61.3205 70.6856 58.6154C71.6319 55.9102 73.004 53.5571 74.7998 51.5522C76.5949 49.5495 78.738 47.9451 81.2324 46.7427C83.7252 45.5404 86.5178 44.9396 89.6103 44.9396C92.7012 44.9396 95.5202 45.5404 98.0637 46.7427C100.606 47.9451 102.776 49.5487 104.572 51.5522C106.367 53.5571 107.762 55.9102 108.76 58.6154C109.756 61.3205 110.256 64.1758 110.256 67.1821C110.256 70.1868 109.756 73.0421 108.76 75.7472Z"
-                                    fill="currentColor"
-                                />
-                                <path
-                                    d="M242.805 41.6337C240.611 38.1275 237.494 35.3731 233.455 33.3681C229.416 31.3647 225.351 30.3618 221.262 30.3618C215.974 30.3618 211.138 31.3389 206.75 33.2923C202.36 35.2456 198.597 37.928 195.455 41.3333C192.314 44.7401 189.869 48.6726 188.125 53.1293C186.378 57.589 185.507 62.274 185.507 67.1813C185.507 72.1925 186.378 76.8995 188.125 81.3069C189.868 85.7173 192.313 89.6241 195.455 93.0293C198.597 96.4361 202.361 99.1155 206.75 101.069C211.138 103.022 215.974 103.999 221.262 103.999C225.351 103.999 229.416 102.997 233.455 100.994C237.494 98.9911 240.611 96.2359 242.805 92.7282V102.195H259.112V32.1642H242.805V41.6337ZM241.31 75.7472C240.312 78.4531 238.916 80.8078 237.122 82.8112C235.326 84.8161 233.156 86.4183 230.614 87.6206C228.07 88.823 225.251 89.4238 222.16 89.4238C219.068 89.4238 216.275 88.823 213.782 87.6206C211.289 86.4183 209.145 84.8161 207.35 82.8112C205.554 80.8078 204.182 78.4531 203.236 75.7472C202.286 73.0421 201.814 70.1868 201.814 67.1821C201.814 64.1758 202.286 61.3205 203.236 58.6154C204.182 55.9102 205.554 53.5571 207.35 51.5522C209.145 49.5495 211.288 47.9451 213.782 46.7427C216.275 45.5404 219.068 44.9396 222.16 44.9396C225.251 44.9396 228.07 45.5404 230.614 46.7427C233.156 47.9451 235.326 49.5487 237.122 51.5522C238.917 53.5571 240.312 55.9102 241.31 58.6154C242.306 61.3205 242.806 64.1758 242.806 67.1821C242.805 70.1868 242.305 73.0421 241.31 75.7472Z"
-                                    fill="currentColor"
-                                />
-                                <path
-                                    d="M438 -3H421.694V102.197H438V-3Z"
-                                    fill="currentColor"
-                                />
-                                <path
-                                    d="M139.43 102.197H155.735V48.2834H183.712V32.1665H139.43V102.197Z"
-                                    fill="currentColor"
-                                />
-                                <path
-                                    d="M324.49 32.1665L303.995 85.794L283.498 32.1665H266.983L293.748 102.197H314.242L341.006 32.1665H324.49Z"
-                                    fill="currentColor"
-                                />
-                                <path
-                                    d="M376.571 30.3656C356.603 30.3656 340.797 46.8497 340.797 67.1828C340.797 89.6597 356.094 104 378.661 104C391.29 104 399.354 99.1488 409.206 88.5848L398.189 80.0226C398.183 80.031 389.874 90.9895 377.468 90.9895C363.048 90.9895 356.977 79.3111 356.977 73.269H411.075C413.917 50.1328 398.775 30.3656 376.571 30.3656ZM357.02 61.0967C357.145 59.7487 359.023 43.3761 376.442 43.3761C393.861 43.3761 395.978 59.7464 396.099 61.0967H357.02Z"
-                                    fill="currentColor"
-                                />
-                            </svg>
 
-                            {/* 13 */}
-                            <svg
-                                className="relative -mt-[6.6rem] -ml-8 w-[438px] max-w-none [--stroke-color:#1B1B18] lg:ml-0 dark:[--stroke-color:#FF750F]"
-                                viewBox="0 0 440 392"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                            >
-                                <g className="text-[#1B1B18] opacity-100 mix-blend-darken transition-all delay-300 duration-750 dark:text-black dark:mix-blend-normal starting:opacity-0">
-                                    <mask
-                                        id="path-1-mask"
-                                        maskUnits="userSpaceOnUse"
-                                        x="-0.328613"
-                                        y="103"
-                                        width="338"
-                                        height="299"
-                                        fill="black"
-                                    >
-                                        <rect
-                                            fill="white"
-                                            x="-0.328613"
-                                            y="103"
-                                            width="338"
-                                            height="299"
-                                        />
-                                        <path d="M234.936 400.8C204.136 400.8 178.936 392.4 159.336 375.6C140.136 358.8 130.536 337 130.536 310.2H200.736C200.736 318.2 203.736 324.8 209.736 330C215.736 335.2 223.736 337.8 233.736 337.8C243.336 337.8 251.136 335 257.136 329.4C263.536 323.8 266.736 316.6 266.736 307.8C266.736 299.8 263.936 293.2 258.336 288C252.736 282.8 245.536 280.2 236.736 280.2H199.536V218.4H236.736C243.536 218.4 249.336 216 254.136 211.2C258.936 206.4 261.336 200.4 261.336 193.2C261.336 184.8 258.736 178.2 253.536 173.4C248.336 168.6 241.736 166.2 233.736 166.2C226.536 166.2 220.336 168.4 215.136 172.8C210.336 177.2 207.936 182.8 207.936 189.6H141.336C141.336 164.8 150.136 144.6 167.736 129C185.336 113 207.936 105 235.536 105C263.136 105 285.536 112.2 302.736 126.6C320.336 141 329.136 160 329.136 183.6C329.136 200.8 324.536 214.8 315.336 225.6C306.136 236 294.336 243.2 279.936 247.2C297.136 252 310.736 260.2 320.736 271.8C331.136 283.4 336.336 298 336.336 315.6C336.336 340.4 326.936 360.8 308.136 376.8C289.336 392.8 264.936 400.8 234.936 400.8Z" />
-                                        <path d="M26.8714 167.6H1.67139V105.2H94.6714V400.2H26.8714V167.6Z" />
-                                    </mask>
-                                    <path
-                                        d="M234.936 400.8C204.136 400.8 178.936 392.4 159.336 375.6C140.136 358.8 130.536 337 130.536 310.2H200.736C200.736 318.2 203.736 324.8 209.736 330C215.736 335.2 223.736 337.8 233.736 337.8C243.336 337.8 251.136 335 257.136 329.4C263.536 323.8 266.736 316.6 266.736 307.8C266.736 299.8 263.936 293.2 258.336 288C252.736 282.8 245.536 280.2 236.736 280.2H199.536V218.4H236.736C243.536 218.4 249.336 216 254.136 211.2C258.936 206.4 261.336 200.4 261.336 193.2C261.336 184.8 258.736 178.2 253.536 173.4C248.336 168.6 241.736 166.2 233.736 166.2C226.536 166.2 220.336 168.4 215.136 172.8C210.336 177.2 207.936 182.8 207.936 189.6H141.336C141.336 164.8 150.136 144.6 167.736 129C185.336 113 207.936 105 235.536 105C263.136 105 285.536 112.2 302.736 126.6C320.336 141 329.136 160 329.136 183.6C329.136 200.8 324.536 214.8 315.336 225.6C306.136 236 294.336 243.2 279.936 247.2C297.136 252 310.736 260.2 320.736 271.8C331.136 283.4 336.336 298 336.336 315.6C336.336 340.4 326.936 360.8 308.136 376.8C289.336 392.8 264.936 400.8 234.936 400.8Z"
-                                        fill="currentColor"
-                                    />
-                                    <path
-                                        d="M26.8714 167.6H1.67139V105.2H94.6714V400.2H26.8714V167.6Z"
-                                        fill="currentColor"
-                                    />
-                                    <path
-                                        d="M234.936 400.8C204.136 400.8 178.936 392.4 159.336 375.6C140.136 358.8 130.536 337 130.536 310.2H200.736C200.736 318.2 203.736 324.8 209.736 330C215.736 335.2 223.736 337.8 233.736 337.8C243.336 337.8 251.136 335 257.136 329.4C263.536 323.8 266.736 316.6 266.736 307.8C266.736 299.8 263.936 293.2 258.336 288C252.736 282.8 245.536 280.2 236.736 280.2H199.536V218.4H236.736C243.536 218.4 249.336 216 254.136 211.2C258.936 206.4 261.336 200.4 261.336 193.2C261.336 184.8 258.736 178.2 253.536 173.4C248.336 168.6 241.736 166.2 233.736 166.2C226.536 166.2 220.336 168.4 215.136 172.8C210.336 177.2 207.936 182.8 207.936 189.6H141.336C141.336 164.8 150.136 144.6 167.736 129C185.336 113 207.936 105 235.536 105C263.136 105 285.536 112.2 302.736 126.6C320.336 141 329.136 160 329.136 183.6C329.136 200.8 324.536 214.8 315.336 225.6C306.136 236 294.336 243.2 279.936 247.2C297.136 252 310.736 260.2 320.736 271.8C331.136 283.4 336.336 298 336.336 315.6C336.336 340.4 326.936 360.8 308.136 376.8C289.336 392.8 264.936 400.8 234.936 400.8Z"
-                                        stroke="var(--stroke-color)"
-                                        strokeWidth="2.4"
-                                        mask="url(#path-1-mask)"
-                                    />
-                                    <path
-                                        d="M26.8714 167.6H1.67139V105.2H94.6714V400.2H26.8714V167.6Z"
-                                        stroke="var(--stroke-color)"
-                                        strokeWidth="2.4"
-                                        mask="url(#path-1-mask)"
-                                    />
-                                </g>
+                        {/* Interactive Feature Spotlight Panel */}
+                        <div className="lg:col-span-5">
+                            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-blue-950/5 dark:border-slate-800 dark:bg-slate-900/95">
+                                <div className="mb-4 flex items-center justify-between">
+                                    <span className="text-xs font-bold tracking-wider text-[var(--brand)] uppercase">
+                                        Interactive Preview
+                                    </span>
+                                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                                        Click any module below
+                                    </span>
+                                </div>
 
-                                <g className="text-[#F3BEC7] opacity-100 transition-all delay-400 duration-750 dark:text-[#4B0600] starting:opacity-0 motion-safe:starting:-translate-x-[26px]">
-                                    <mask
-                                        id="path-2-mask"
-                                        maskUnits="userSpaceOnUse"
-                                        x="25.3357"
-                                        y="103"
-                                        width="338"
-                                        height="299"
-                                        fill="black"
-                                    >
-                                        <rect
-                                            fill="white"
-                                            x="25.3357"
-                                            y="103"
-                                            width="338"
-                                            height="299"
-                                        />
-                                        <path d="M260.6 400.8C229.8 400.8 204.6 392.4 185 375.6C165.8 358.8 156.2 337 156.2 310.2H226.4C226.4 318.2 229.4 324.8 235.4 330C241.4 335.2 249.4 337.8 259.4 337.8C269 337.8 276.8 335 282.8 329.4C289.2 323.8 292.4 316.6 292.4 307.8C292.4 299.8 289.6 293.2 284 288C278.4 282.8 271.2 280.2 262.4 280.2H225.2V218.4H262.4C269.2 218.4 275 216 279.8 211.2C284.6 206.4 287 200.4 287 193.2C287 184.8 284.4 178.2 279.2 173.4C274 168.6 267.4 166.2 259.4 166.2C252.2 166.2 246 168.4 240.8 172.8C236 177.2 233.6 182.8 233.6 189.6H167C167 164.8 175.8 144.6 193.4 129C211 113 233.6 105 261.2 105C288.8 105 311.2 112.2 328.4 126.6C346 141 354.8 160 354.8 183.6C354.8 200.8 350.2 214.8 341 225.6C331.8 236 320 243.2 305.6 247.2C322.8 252 336.4 260.2 346.4 271.8C356.8 283.4 362 298 362 315.6C362 340.4 352.6 360.8 333.8 376.8C315 392.8 290.6 400.8 260.6 400.8Z" />
-                                        <path d="M52.5357 167.6H27.3357V105.2H120.336V400.2H52.5357V167.6Z" />
-                                    </mask>
-                                    <path
-                                        d="M260.6 400.8C229.8 400.8 204.6 392.4 185 375.6C165.8 358.8 156.2 337 156.2 310.2H226.4C226.4 318.2 229.4 324.8 235.4 330C241.4 335.2 249.4 337.8 259.4 337.8C269 337.8 276.8 335 282.8 329.4C289.2 323.8 292.4 316.6 292.4 307.8C292.4 299.8 289.6 293.2 284 288C278.4 282.8 271.2 280.2 262.4 280.2H225.2V218.4H262.4C269.2 218.4 275 216 279.8 211.2C284.6 206.4 287 200.4 287 193.2C287 184.8 284.4 178.2 279.2 173.4C274 168.6 267.4 166.2 259.4 166.2C252.2 166.2 246 168.4 240.8 172.8C236 177.2 233.6 182.8 233.6 189.6H167C167 164.8 175.8 144.6 193.4 129C211 113 233.6 105 261.2 105C288.8 105 311.2 112.2 328.4 126.6C346 141 354.8 160 354.8 183.6C354.8 200.8 350.2 214.8 341 225.6C331.8 236 320 243.2 305.6 247.2C322.8 252 336.4 260.2 346.4 271.8C356.8 283.4 362 298 362 315.6C362 340.4 352.6 360.8 333.8 376.8C315 392.8 290.6 400.8 260.6 400.8Z"
-                                        fill="currentColor"
-                                    />
-                                    <path
-                                        d="M52.5357 167.6H27.3357V105.2H120.336V400.2H52.5357V167.6Z"
-                                        fill="currentColor"
-                                    />
-                                    <path
-                                        d="M260.6 400.8C229.8 400.8 204.6 392.4 185 375.6C165.8 358.8 156.2 337 156.2 310.2H226.4C226.4 318.2 229.4 324.8 235.4 330C241.4 335.2 249.4 337.8 259.4 337.8C269 337.8 276.8 335 282.8 329.4C289.2 323.8 292.4 316.6 292.4 307.8C292.4 299.8 289.6 293.2 284 288C278.4 282.8 271.2 280.2 262.4 280.2H225.2V218.4H262.4C269.2 218.4 275 216 279.8 211.2C284.6 206.4 287 200.4 287 193.2C287 184.8 284.4 178.2 279.2 173.4C274 168.6 267.4 166.2 259.4 166.2C252.2 166.2 246 168.4 240.8 172.8C236 177.2 233.6 182.8 233.6 189.6H167C167 164.8 175.8 144.6 193.4 129C211 113 233.6 105 261.2 105C288.8 105 311.2 112.2 328.4 126.6C346 141 354.8 160 354.8 183.6C354.8 200.8 350.2 214.8 341 225.6C331.8 236 320 243.2 305.6 247.2C322.8 252 336.4 260.2 346.4 271.8C356.8 283.4 362 298 362 315.6C362 340.4 352.6 360.8 333.8 376.8C315 392.8 290.6 400.8 260.6 400.8Z"
-                                        stroke="var(--stroke-color)"
-                                        strokeWidth="2.4"
-                                        mask="url(#path-2-mask)"
-                                    />
-                                    <path
-                                        d="M52.5357 167.6H27.3357V105.2H120.336V400.2H52.5357V167.6Z"
-                                        stroke="var(--stroke-color)"
-                                        strokeWidth="2.4"
-                                        mask="url(#path-2-mask)"
-                                    />
-                                </g>
+                                {previewModule && (
+                                    <div>
+                                        <div className="flex items-start gap-3">
+                                            <div className={`rounded-2xl p-3 ${previewModule.color}`}>
+                                                <previewModule.icon className="size-6" />
+                                            </div>
+                                            <div>
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <h2 className="text-lg font-bold">{previewModule.title}</h2>
+                                                    {previewModule.badge && (
+                                                        <span className="rounded-full bg-[var(--gold)]/25 px-2 py-0.5 text-[10px] font-bold text-[var(--gold-foreground)] dark:text-[var(--gold)]">
+                                                            {previewModule.badge}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                                                    {previewModule.desc}
+                                                </p>
+                                            </div>
+                                        </div>
 
-                                <g className="text-[#F8B803] opacity-100 mix-blend-color transition-all delay-400 duration-750 dark:text-[#391800] dark:mix-blend-hard-light starting:opacity-0 motion-safe:starting:-translate-x-[51px]">
-                                    <mask
-                                        id="path-3-mask"
-                                        maskUnits="userSpaceOnUse"
-                                        x="51"
-                                        y="103"
-                                        width="338"
-                                        height="299"
-                                        fill="black"
-                                    >
-                                        <rect
-                                            fill="white"
-                                            x="51"
-                                            y="103"
-                                            width="338"
-                                            height="299"
-                                        />
-                                        <path d="M286.264 400.8C255.464 400.8 230.264 392.4 210.664 375.6C191.464 358.8 181.864 337 181.864 310.2H252.064C252.064 318.2 255.064 324.8 261.064 330C267.064 335.2 275.064 337.8 285.064 337.8C294.664 337.8 302.464 335 308.464 329.4C314.864 323.8 318.064 316.6 318.064 307.8C318.064 299.8 315.264 293.2 309.664 288C304.064 282.8 296.864 280.2 288.064 280.2H250.864V218.4H288.064C294.864 218.4 300.664 216 305.464 211.2C310.264 206.4 312.664 200.4 312.664 193.2C312.664 184.8 310.064 178.2 304.864 173.4C299.664 168.6 293.064 166.2 285.064 166.2C277.864 166.2 271.664 168.4 266.464 172.8C261.664 177.2 259.264 182.8 259.264 189.6H192.664C192.664 164.8 201.464 144.6 219.064 129C236.664 113 259.264 105 286.864 105C314.464 105 336.864 112.2 354.064 126.6C371.664 141 380.464 160 380.464 183.6C380.464 200.8 375.864 214.8 366.664 225.6C357.464 236 345.664 243.2 331.264 247.2C348.464 252 362.064 260.2 372.064 271.8C382.464 283.4 387.664 298 387.664 315.6C387.664 340.4 378.264 360.8 359.464 376.8C340.664 392.8 316.264 400.8 286.264 400.8Z" />
-                                        <path d="M78.2 167.6H53V105.2H146V400.2H78.2V167.6Z" />
-                                    </mask>
-                                    <path
-                                        d="M286.264 400.8C255.464 400.8 230.264 392.4 210.664 375.6C191.464 358.8 181.864 337 181.864 310.2H252.064C252.064 318.2 255.064 324.8 261.064 330C267.064 335.2 275.064 337.8 285.064 337.8C294.664 337.8 302.464 335 308.464 329.4C314.864 323.8 318.064 316.6 318.064 307.8C318.064 299.8 315.264 293.2 309.664 288C304.064 282.8 296.864 280.2 288.064 280.2H250.864V218.4H288.064C294.864 218.4 300.664 216 305.464 211.2C310.264 206.4 312.664 200.4 312.664 193.2C312.664 184.8 310.064 178.2 304.864 173.4C299.664 168.6 293.064 166.2 285.064 166.2C277.864 166.2 271.664 168.4 266.464 172.8C261.664 177.2 259.264 182.8 259.264 189.6H192.664C192.664 164.8 201.464 144.6 219.064 129C236.664 113 259.264 105 286.864 105C314.464 105 336.864 112.2 354.064 126.6C371.664 141 380.464 160 380.464 183.6C380.464 200.8 375.864 214.8 366.664 225.6C357.464 236 345.664 243.2 331.264 247.2C348.464 252 362.064 260.2 372.064 271.8C382.464 283.4 387.664 298 387.664 315.6C387.664 340.4 378.264 360.8 359.464 376.8C340.664 392.8 316.264 400.8 286.264 400.8Z"
-                                        fill="currentColor"
-                                    />
-                                    <path
-                                        d="M78.2 167.6H53V105.2H146V400.2H78.2V167.6Z"
-                                        fill="currentColor"
-                                    />
-                                    <path
-                                        d="M286.264 400.8C255.464 400.8 230.264 392.4 210.664 375.6C191.464 358.8 181.864 337 181.864 310.2H252.064C252.064 318.2 255.064 324.8 261.064 330C267.064 335.2 275.064 337.8 285.064 337.8C294.664 337.8 302.464 335 308.464 329.4C314.864 323.8 318.064 316.6 318.064 307.8C318.064 299.8 315.264 293.2 309.664 288C304.064 282.8 296.864 280.2 288.064 280.2H250.864V218.4H288.064C294.864 218.4 300.664 216 305.464 211.2C310.264 206.4 312.664 200.4 312.664 193.2C312.664 184.8 310.064 178.2 304.864 173.4C299.664 168.6 293.064 166.2 285.064 166.2C277.864 166.2 271.664 168.4 266.464 172.8C261.664 177.2 259.264 182.8 259.264 189.6H192.664C192.664 164.8 201.464 144.6 219.064 129C236.664 113 259.264 105 286.864 105C314.464 105 336.864 112.2 354.064 126.6C371.664 141 380.464 160 380.464 183.6C380.464 200.8 375.864 214.8 366.664 225.6C357.464 236 345.664 243.2 331.264 247.2C348.464 252 362.064 260.2 372.064 271.8C382.464 283.4 387.664 298 387.664 315.6C387.664 340.4 378.264 360.8 359.464 376.8C340.664 392.8 316.264 400.8 286.264 400.8Z"
-                                        stroke="var(--stroke-color)"
-                                        strokeWidth="2.4"
-                                        mask="url(#path-3-mask)"
-                                    />
-                                    <path
-                                        d="M78.2 167.6H53V105.2H146V400.2H78.2V167.6Z"
-                                        stroke="var(--stroke-color)"
-                                        strokeWidth="2.4"
-                                        mask="url(#path-3-mask)"
-                                    />
-                                </g>
+                                        <ul className="mt-5 space-y-2 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/50">
+                                            {previewModule.highlights.map((h) => (
+                                                <li key={h} className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200">
+                                                    <CheckCircle2 className="size-4 shrink-0 text-emerald-500" />
+                                                    {h}
+                                                </li>
+                                            ))}
+                                        </ul>
 
-                                <g className="text-[#F3BEC7] opacity-100 mix-blend-multiply transition-all delay-400 duration-750 dark:text-[#733000] dark:mix-blend-normal starting:opacity-0 motion-safe:starting:-translate-x-[78px]">
-                                    <mask
-                                        id="path-4-mask"
-                                        maskUnits="userSpaceOnUse"
-                                        x="76.6643"
-                                        y="103"
-                                        width="338"
-                                        height="299"
-                                        fill="black"
-                                    >
-                                        <rect
-                                            fill="white"
-                                            x="76.6643"
-                                            y="103"
-                                            width="338"
-                                            height="299"
-                                        />
-                                        <path d="M311.929 400.8C281.129 400.8 255.929 392.4 236.329 375.6C217.129 358.8 207.529 337 207.529 310.2H277.729C277.729 318.2 280.729 324.8 286.729 330C292.729 335.2 300.729 337.8 310.729 337.8C320.329 337.8 328.129 335 334.129 329.4C340.529 323.8 343.729 316.6 343.729 307.8C343.729 299.8 340.929 293.2 335.329 288C329.729 282.8 322.529 280.2 313.729 280.2H276.529V218.4H313.729C320.529 218.4 326.329 216 331.129 211.2C335.929 206.4 338.329 200.4 338.329 193.2C338.329 184.8 335.729 178.2 330.529 173.4C325.329 168.6 318.729 166.2 310.729 166.2C303.529 166.2 297.329 168.4 292.129 172.8C287.329 177.2 284.929 182.8 284.929 189.6H218.329C218.329 164.8 227.129 144.6 244.729 129C262.329 113 284.929 105 312.529 105C340.129 105 362.529 112.2 379.729 126.6C397.329 141 406.129 160 406.129 183.6C406.129 200.8 401.529 214.8 392.329 225.6C383.129 236 371.329 243.2 356.929 247.2C374.129 252 387.729 260.2 397.729 271.8C408.129 283.4 413.329 298 413.329 315.6C413.329 340.4 403.929 360.8 385.129 376.8C366.329 392.8 341.929 400.8 311.929 400.8Z" />
-                                        <path d="M103.864 167.6H78.6643V105.2H171.664V400.2H103.864V167.6Z" />
-                                    </mask>
-                                    <path
-                                        d="M311.929 400.8C281.129 400.8 255.929 392.4 236.329 375.6C217.129 358.8 207.529 337 207.529 310.2H277.729C277.729 318.2 280.729 324.8 286.729 330C292.729 335.2 300.729 337.8 310.729 337.8C320.329 337.8 328.129 335 334.129 329.4C340.529 323.8 343.729 316.6 343.729 307.8C343.729 299.8 340.929 293.2 335.329 288C329.729 282.8 322.529 280.2 313.729 280.2H276.529V218.4H313.729C320.529 218.4 326.329 216 331.129 211.2C335.929 206.4 338.329 200.4 338.329 193.2C338.329 184.8 335.729 178.2 330.529 173.4C325.329 168.6 318.729 166.2 310.729 166.2C303.529 166.2 297.329 168.4 292.129 172.8C287.329 177.2 284.929 182.8 284.929 189.6H218.329C218.329 164.8 227.129 144.6 244.729 129C262.329 113 284.929 105 312.529 105C340.129 105 362.529 112.2 379.729 126.6C397.329 141 406.129 160 406.129 183.6C406.129 200.8 401.529 214.8 392.329 225.6C383.129 236 371.329 243.2 356.929 247.2C374.129 252 387.729 260.2 397.729 271.8C408.129 283.4 413.329 298 413.329 315.6C413.329 340.4 403.929 360.8 385.129 376.8C366.329 392.8 341.929 400.8 311.929 400.8Z"
-                                        fill="currentColor"
-                                    />
-                                    <path
-                                        d="M103.864 167.6H78.6643V105.2H171.664V400.2H103.864V167.6Z"
-                                        fill="currentColor"
-                                    />
-                                    <path
-                                        d="M311.929 400.8C281.129 400.8 255.929 392.4 236.329 375.6C217.129 358.8 207.529 337 207.529 310.2H277.729C277.729 318.2 280.729 324.8 286.729 330C292.729 335.2 300.729 337.8 310.729 337.8C320.329 337.8 328.129 335 334.129 329.4C340.529 323.8 343.729 316.6 343.729 307.8C343.729 299.8 340.929 293.2 335.329 288C329.729 282.8 322.529 280.2 313.729 280.2H276.529V218.4H313.729C320.529 218.4 326.329 216 331.129 211.2C335.929 206.4 338.329 200.4 338.329 193.2C338.329 184.8 335.729 178.2 330.529 173.4C325.329 168.6 318.729 166.2 310.729 166.2C303.529 166.2 297.329 168.4 292.129 172.8C287.329 177.2 284.929 182.8 284.929 189.6H218.329C218.329 164.8 227.129 144.6 244.729 129C262.329 113 284.929 105 312.529 105C340.129 105 362.529 112.2 379.729 126.6C397.329 141 406.129 160 406.129 183.6C406.129 200.8 401.529 214.8 392.329 225.6C383.129 236 371.329 243.2 356.929 247.2C374.129 252 387.729 260.2 397.729 271.8C408.129 283.4 413.329 298 413.329 315.6C413.329 340.4 403.929 360.8 385.129 376.8C366.329 392.8 341.929 400.8 311.929 400.8Z"
-                                        stroke="var(--stroke-color)"
-                                        strokeWidth="2.4"
-                                        mask="url(#path-4-mask)"
-                                    />
-                                    <path
-                                        d="M103.864 167.6H78.6643V105.2H171.664V400.2H103.864V167.6Z"
-                                        stroke="var(--stroke-color)"
-                                        strokeWidth="2.4"
-                                        mask="url(#path-4-mask)"
-                                    />
-                                </g>
+                                        <div className="mt-5 flex items-center justify-between gap-3">
+                                            {previewModule.statKey ? (
+                                                <span className="text-xs font-semibold text-slate-500">
+                                                    Live count:{' '}
+                                                    <strong className="text-slate-900 dark:text-white">
+                                                        {s[previewModule.statKey]} {previewModule.statLabel}
+                                                    </strong>
+                                                </span>
+                                            ) : (
+                                                <span className="text-xs text-slate-500">Ready to use</span>
+                                            )}
 
-                                <g className="text-[#F3BEC7] opacity-100 mix-blend-hard-light transition-all delay-400 duration-750 dark:text-[#4B0600] starting:opacity-0 motion-safe:starting:-translate-x-[102px]">
-                                    <mask
-                                        id="path-5-mask"
-                                        maskUnits="userSpaceOnUse"
-                                        x="102.329"
-                                        y="103"
-                                        width="338"
-                                        height="299"
-                                        fill="black"
-                                    >
-                                        <rect
-                                            fill="white"
-                                            x="102.329"
-                                            y="103"
-                                            width="338"
-                                            height="299"
-                                        />
-                                        <path d="M337.593 400.8C306.793 400.8 281.593 392.4 261.993 375.6C242.793 358.8 233.193 337 233.193 310.2H303.393C303.393 318.2 306.393 324.8 312.393 330C318.393 335.2 326.393 337.8 336.393 337.8C345.993 337.8 353.793 335 359.793 329.4C366.193 323.8 369.393 316.6 369.393 307.8C369.393 299.8 366.593 293.2 360.993 288C355.393 282.8 348.193 280.2 339.393 280.2H302.193V218.4H339.393C346.193 218.4 351.993 216 356.793 211.2C361.593 206.4 363.993 200.4 363.993 193.2C363.993 184.8 361.393 178.2 356.193 173.4C350.993 168.6 344.393 166.2 336.393 166.2C329.193 166.2 322.993 168.4 317.793 172.8C312.993 177.2 310.593 182.8 310.593 189.6H243.993C243.993 164.8 252.793 144.6 270.393 129C287.993 113 310.593 105 338.193 105C365.793 105 388.193 112.2 405.393 126.6C422.993 141 431.793 160 431.793 183.6C431.793 200.8 427.193 214.8 417.993 225.6C408.793 236 396.993 243.2 382.593 247.2C399.793 252 413.393 260.2 423.393 271.8C433.793 283.4 438.993 298 438.993 315.6C438.993 340.4 429.593 360.8 410.793 376.8C391.993 392.8 367.593 400.8 337.593 400.8Z" />
-                                        <path d="M129.529 167.6H104.329V105.2H197.329V400.2H129.529V167.6Z" />
-                                    </mask>
-                                    <path
-                                        d="M337.593 400.8C306.793 400.8 281.593 392.4 261.993 375.6C242.793 358.8 233.193 337 233.193 310.2H303.393C303.393 318.2 306.393 324.8 312.393 330C318.393 335.2 326.393 337.8 336.393 337.8C345.993 337.8 353.793 335 359.793 329.4C366.193 323.8 369.393 316.6 369.393 307.8C369.393 299.8 366.593 293.2 360.993 288C355.393 282.8 348.193 280.2 339.393 280.2H302.193V218.4H339.393C346.193 218.4 351.993 216 356.793 211.2C361.593 206.4 363.993 200.4 363.993 193.2C363.993 184.8 361.393 178.2 356.193 173.4C350.993 168.6 344.393 166.2 336.393 166.2C329.193 166.2 322.993 168.4 317.793 172.8C312.993 177.2 310.593 182.8 310.593 189.6H243.993C243.993 164.8 252.793 144.6 270.393 129C287.993 113 310.593 105 338.193 105C365.793 105 388.193 112.2 405.393 126.6C422.993 141 431.793 160 431.793 183.6C431.793 200.8 427.193 214.8 417.993 225.6C408.793 236 396.993 243.2 382.593 247.2C399.793 252 413.393 260.2 423.393 271.8C433.793 283.4 438.993 298 438.993 315.6C438.993 340.4 429.593 360.8 410.793 376.8C391.993 392.8 367.593 400.8 337.593 400.8Z"
-                                        fill="currentColor"
-                                    />
-                                    <path
-                                        d="M129.529 167.6H104.329V105.2H197.329V400.2H129.529V167.6Z"
-                                        fill="currentColor"
-                                    />
-                                    <path
-                                        d="M337.593 400.8C306.793 400.8 281.593 392.4 261.993 375.6C242.793 358.8 233.193 337 233.193 310.2H303.393C303.393 318.2 306.393 324.8 312.393 330C318.393 335.2 326.393 337.8 336.393 337.8C345.993 337.8 353.793 335 359.793 329.4C366.193 323.8 369.393 316.6 369.393 307.8C369.393 299.8 366.593 293.2 360.993 288C355.393 282.8 348.193 280.2 339.393 280.2H302.193V218.4H339.393C346.193 218.4 351.993 216 356.793 211.2C361.593 206.4 363.993 200.4 363.993 193.2C363.993 184.8 361.393 178.2 356.193 173.4C350.993 168.6 344.393 166.2 336.393 166.2C329.193 166.2 322.993 168.4 317.793 172.8C312.993 177.2 310.593 182.8 310.593 189.6H243.993C243.993 164.8 252.793 144.6 270.393 129C287.993 113 310.593 105 338.193 105C365.793 105 388.193 112.2 405.393 126.6C422.993 141 431.793 160 431.793 183.6C431.793 200.8 427.193 214.8 417.993 225.6C408.793 236 396.993 243.2 382.593 247.2C399.793 252 413.393 260.2 423.393 271.8C433.793 283.4 438.993 298 438.993 315.6C438.993 340.4 429.593 360.8 410.793 376.8C391.993 392.8 367.593 400.8 337.593 400.8Z"
-                                        stroke="var(--stroke-color)"
-                                        strokeWidth="2.4"
-                                        mask="url(#path-5-mask)"
-                                    />
-                                    <path
-                                        d="M129.529 167.6H104.329V105.2H197.329V400.2H129.529V167.6Z"
-                                        stroke="var(--stroke-color)"
-                                        strokeWidth="2.4"
-                                        mask="url(#path-5-mask)"
-                                    />
-                                </g>
-                            </svg>
-                            <div className="absolute inset-0 rounded-t-lg shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] lg:rounded-t-none lg:rounded-r-lg dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]"></div>
+                                            <Link
+                                                href={auth?.user ? previewModule.href : login()}
+                                                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--brand)] px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
+                                            >
+                                                {auth?.user ? 'Open Feature' : 'Sign in to Open'}
+                                                <ArrowRight className="size-3.5" />
+                                            </Link>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Quick selector chips */}
+                                <div className="mt-5 flex flex-wrap gap-1.5 border-t border-slate-100 pt-4 dark:border-slate-800">
+                                    {[
+                                        'Course Registration Assistant',
+                                        'Campus AI Chatbot',
+                                        'Crowdfunding & Charity Hub',
+                                        'Campus Food Delivery',
+                                        'Smart Campus Queue & Tokens',
+                                    ].map((name) => {
+                                        const mod = ALL_MODULES.find((m) => m.title === name)!;
+                                        const active = previewModule?.title === name;
+                                        return (
+                                            <button
+                                                key={name}
+                                                type="button"
+                                                onClick={() => setPreviewModule(mod)}
+                                                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                                                    active
+                                                        ? 'bg-[var(--brand)] text-white'
+                                                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                                                }`}
+                                            >
+                                                {name.replace('Campus ', '').replace('Smart ', '')}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
                         </div>
-                    </main>
-                </div>
-                <div className="hidden h-14.5 lg:block"></div>
+                    </div>
+                </section>
+
+                {/* Interactive Module Explorer */}
+                <section id="explorer" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+                    <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+                        <div>
+                            <span className="text-xs font-bold tracking-widest text-[var(--brand)] uppercase">
+                                Interactive Directory
+                            </span>
+                            <h2 className="mt-1 text-3xl font-bold tracking-tight">
+                                Every Feature in CampusConnect ({filteredModules.length})
+                            </h2>
+                        </div>
+
+                        {/* Live Search Box */}
+                        <div className="relative w-full md:w-80">
+                            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Search features (e.g. bKash, AI, food, bus)..."
+                                className="h-10 w-full rounded-xl border border-slate-300 bg-white pr-9 pl-9 text-sm outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand)]/20 dark:border-slate-700 dark:bg-slate-900"
+                            />
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchQuery('')}
+                                    className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                >
+                                    <X className="size-4" />
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Category Filter Tabs */}
+                    <div className="mt-6 flex flex-wrap gap-2">
+                        {CATEGORIES.map((cat) => (
+                            <button
+                                key={cat.key}
+                                type="button"
+                                onClick={() => setActiveCategory(cat.key)}
+                                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                                    activeCategory === cat.key
+                                        ? 'bg-[var(--brand)] text-white shadow-sm'
+                                        : 'border border-slate-200 bg-white text-slate-600 hover:border-[var(--brand)]/40 hover:text-[var(--brand)] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                                }`}
+                            >
+                                {cat.label}
+                            </button>
+                        ))}
+                    </div>
+
+                    {/* Module Cards Grid */}
+                    {filteredModules.length === 0 ? (
+                        <div className="mt-8 rounded-2xl border border-dashed border-slate-300 p-12 text-center text-sm text-slate-500 dark:border-slate-700">
+                            No modules match &ldquo;{searchQuery}&rdquo;. Try another keyword.
+                        </div>
+                    ) : (
+                        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            {filteredModules.map((mod) => {
+                                const Icon = mod.icon;
+                                const isSelected = previewModule?.title === mod.title;
+                                return (
+                                    <div
+                                        key={mod.title}
+                                        onClick={() => setPreviewModule(mod)}
+                                        className={`group flex cursor-pointer flex-col rounded-2xl border bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md dark:bg-slate-900/80 ${
+                                            isSelected
+                                                ? 'border-[var(--brand)] ring-2 ring-[var(--brand)]/15'
+                                                : 'border-slate-200/90 hover:border-[var(--brand)]/50 dark:border-slate-800'
+                                        }`}
+                                    >
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className={`inline-flex rounded-xl p-2.5 ${mod.color}`}>
+                                                <Icon className="size-5" />
+                                            </div>
+                                            <div className="flex items-center gap-1.5">
+                                                {mod.statKey && (
+                                                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                                        {s[mod.statKey]} {mod.statLabel}
+                                                    </span>
+                                                )}
+                                                {mod.badge && (
+                                                    <span className="rounded-full bg-[var(--gold)]/25 px-2 py-0.5 text-[10px] font-bold text-[var(--gold-foreground)] dark:text-[var(--gold)]">
+                                                        {mod.badge}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <h3 className="mt-3 text-base font-bold text-slate-900 group-hover:text-[var(--brand)] dark:text-white">
+                                            {mod.title}
+                                        </h3>
+                                        <p className="mt-1 flex-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                                            {mod.desc}
+                                        </p>
+
+                                        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+                                            <span className="text-[11px] font-medium text-slate-400">
+                                                {mod.adminOnly ? 'Admin Access' : 'Student & Faculty'}
+                                            </span>
+                                            <Link
+                                                href={auth?.user ? mod.href : login()}
+                                                onClick={(e) => e.stopPropagation()}
+                                                className="inline-flex items-center gap-1 font-semibold text-[var(--brand)] hover:underline"
+                                            >
+                                                {mod.adminOnly && !isAdmin && auth?.user ? 'Admin Only' : 'Launch'}
+                                                <ArrowRight className="size-3.5" />
+                                            </Link>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </section>
+
+                {/* Live Activity Spotlight: Crowdfunding + Latest Newsletter */}
+                <section id="spotlight" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+                    <div className="grid gap-6 lg:grid-cols-12">
+                        <div className="rounded-3xl border border-slate-200 bg-white p-6 lg:col-span-8 dark:border-slate-800 dark:bg-slate-900">
+                            <div className="mb-4 flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    <HandHeart className="size-5 text-rose-500" />
+                                    <h3 className="text-lg font-bold">Live Charity &amp; Club Campaigns</h3>
+                                </div>
+                                <Link
+                                    href={auth?.user ? '/crowdfunding' : login()}
+                                    className="text-xs font-semibold text-[var(--brand)] hover:underline"
+                                >
+                                    View All →
+                                </Link>
+                            </div>
+                            {featuredCampaigns.length === 0 ? (
+                                <p className="text-sm text-slate-500">No approved campaigns published yet.</p>
+                            ) : (
+                                <div className="grid gap-4 md:grid-cols-3">
+                                    {featuredCampaigns.map((c) => (
+                                        <Link
+                                            key={c.id}
+                                            href={auth?.user ? `/crowdfunding/${c.id}` : login()}
+                                            className="flex flex-col justify-between rounded-2xl border border-slate-200/80 p-4 transition hover:border-rose-400 dark:border-slate-800"
+                                        >
+                                            <div>
+                                                <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-950/60 dark:text-rose-300">
+                                                    {c.category}
+                                                </span>
+                                                <h4 className="mt-2 line-clamp-2 text-sm font-bold">{c.title}</h4>
+                                                <p className="mt-1 text-[11px] text-slate-500">{c.organizer}</p>
+                                            </div>
+                                            <div className="mt-4">
+                                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                                                    <div className="h-full rounded-full bg-rose-500" style={{ width: `${c.progress_percent}%` }} />
+                                                </div>
+                                                <div className="mt-1.5 flex justify-between text-[11px] font-semibold">
+                                                    <span className="text-rose-600">৳{c.raised_amount.toLocaleString()}</span>
+                                                    <span className="text-slate-500">{c.progress_percent}%</span>
+                                                </div>
+                                            </div>
+                                        </Link>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="flex flex-col justify-between rounded-3xl border border-orange-200/70 bg-gradient-to-br from-orange-50 via-white to-amber-50 p-6 lg:col-span-4 dark:border-orange-900/50 dark:from-orange-950/30 dark:via-slate-900 dark:to-amber-950/20">
+                            <div>
+                                <div className="mb-3 flex items-center gap-2">
+                                    <Newspaper className="size-5 text-orange-500" />
+                                    <h3 className="text-lg font-bold">Latest Weekly Newsletter</h3>
+                                </div>
+                                {latestEdition ? (
+                                    <>
+                                        <span className="text-[11px] font-bold tracking-wider text-orange-700 uppercase dark:text-orange-300">
+                                            Edition #{latestEdition.edition_number} • {latestEdition.published_at}
+                                        </span>
+                                        <h4 className="mt-2 text-xl font-bold">{latestEdition.title}</h4>
+                                        {latestEdition.summary && (
+                                            <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                                                {latestEdition.summary}
+                                            </p>
+                                        )}
+                                    </>
+                                ) : (
+                                    <p className="text-sm text-slate-500">Fresh campus stories every week.</p>
+                                )}
+                            </div>
+
+                            <Link
+                                href={auth?.user ? '/newsletter' : login()}
+                                className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-700"
+                            >
+                                Read Newsletter
+                                <ArrowRight className="size-4" />
+                            </Link>
+                        </div>
+                    </div>
+                </section>
+
+                {/* Security & CTA Banner */}
+                <section id="architecture" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+                    <div className="rounded-3xl bg-[var(--brand)] p-8 text-white shadow-lg sm:p-12">
+                        <div className="grid items-center gap-8 md:grid-cols-12">
+                            <div className="md:col-span-8">
+                                <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
+                                    <ShieldCheck className="size-4 text-[var(--gold)]" />
+                                    Verified, Safe &amp; Centralized
+                                </div>
+                                <h2 className="text-2xl font-bold sm:text-3xl">
+                                    Built for real campus workflows.
+                                </h2>
+                                <p className="mt-2 max-w-2xl text-sm text-blue-100 sm:text-base">
+                                    Single CampusConnect authentication, verified bKash donations with PDF receipts, Gemini AI grounded exclusively in approved PDFs, and transparent role-based admin moderation across all {ALL_MODULES.length} features.
+                                </p>
+                            </div>
+                            <div className="flex flex-wrap gap-3 md:col-span-4 md:justify-end">
+                                <Link
+                                    href={auth?.user ? dashboard() : register()}
+                                    className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[var(--brand)] shadow transition hover:bg-blue-50"
+                                >
+                                    {auth?.user ? 'Go to Dashboard' : 'Join CampusConnect'}
+                                    <ArrowRight className="size-4" />
+                                </Link>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                {/* Footer */}
+                <footer className="border-t border-slate-200 bg-white/70 py-8 text-xs text-slate-500 dark:border-slate-800 dark:bg-[#070b14] dark:text-slate-400">
+                    <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 sm:flex-row sm:px-6 lg:px-8">
+                        <p className="font-medium">
+                            © 2026 CampusConnect — CSE470 Software Engineering Project
+                        </p>
+                        <div className="flex flex-wrap justify-center gap-5">
+                            <Link href="/crowdfunding" className="hover:text-[var(--brand)]">Crowdfunding</Link>
+                            <Link href="/chatbot" className="hover:text-[var(--brand)]">AI Chatbot</Link>
+                            <Link href="/registration-assistant" className="hover:text-[var(--brand)]">Registration</Link>
+                            <Link href="/newsletter" className="hover:text-[var(--brand)]">Newsletter</Link>
+                            <Link href="/gallery" className="hover:text-[var(--brand)]">Gallery</Link>
+                        </div>
+                    </div>
+                </footer>
             </div>
         </>
     );

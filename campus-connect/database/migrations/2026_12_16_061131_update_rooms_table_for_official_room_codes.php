@@ -15,12 +15,18 @@ return new class extends Migration
             $table->string('floor')->nullable()->change();
         });
 
-        DB::statement("
-            ALTER TABLE rooms
-            MODIFY room_type
-            ENUM('classroom', 'lab', 'lecture_theatre')
-            NOT NULL
-        ");
+        if (DB::getDriverName() === 'sqlite') {
+            Schema::table('rooms', function (Blueprint $table) {
+                $table->string('room_type')->change();
+            });
+        } else {
+            DB::statement("
+                ALTER TABLE rooms
+                MODIFY room_type
+                ENUM('classroom', 'lab', 'lecture_theatre')
+                NOT NULL
+            ");
+        }
     }
 
     public function down(): void
@@ -29,12 +35,14 @@ return new class extends Migration
             ->where('room_type', 'lecture_theatre')
             ->update(['room_type' => 'classroom']);
 
-        DB::statement("
-            ALTER TABLE rooms
-            MODIFY room_type
-            ENUM('classroom', 'lab')
-            NOT NULL
-        ");
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement("
+                ALTER TABLE rooms
+                MODIFY room_type
+                ENUM('classroom', 'lab')
+                NOT NULL
+            ");
+        }
 
         Schema::table('rooms', function (Blueprint $table) {
             $table->string('building')->nullable(false)->change();

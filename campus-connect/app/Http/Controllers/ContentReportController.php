@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AlumniProfile;
 use App\Models\CollaborationPost;
 use App\Models\ContentReport;
+use App\Models\CrowdfundingCampaign;
 use App\Models\FoodItem;
 use App\Models\FoodSeller;
 use App\Models\GalleryItem;
@@ -83,6 +84,7 @@ class ContentReportController extends Controller
                         $target instanceof NewsletterArticle => $target->status === 'rejected',
                         $target instanceof FoodSeller => $target->status === 'suspended',
                         $target instanceof CollaborationPost => $target->status === 'removed',
+                        $target instanceof CrowdfundingCampaign => $target->status === 'suspended' || (bool) $target->is_hidden,
                         default => (bool) ($target?->is_hidden),
                     },
                     'target_text' => match (true) {
@@ -98,6 +100,7 @@ class ContentReportController extends Controller
                         $target instanceof Ride => $target->origin.' → '.$target->destination.' ('.$target->ride_date->format('Y-m-d').')',
                         $target instanceof HousingPost => $target->title.' ('.$target->type.')',
                         $target instanceof TransportRoute => $target->route_name.' (transport route)',
+                        $target instanceof CrowdfundingCampaign => $target->title.' ('.$target->category.')',
                         default => 'Deleted content',
                     },
                     'target_link' => match (true) {
@@ -113,6 +116,7 @@ class ContentReportController extends Controller
                         $target instanceof Ride => '/rides/'.$target->id,
                         $target instanceof HousingPost => '/housing/'.$target->id,
                         $target instanceof TransportRoute => '/transport',
+                        $target instanceof CrowdfundingCampaign => '/crowdfunding/'.$target->id,
                         default => null,
                     },
                 ];
@@ -142,6 +146,12 @@ class ContentReportController extends Controller
                 // A removed post disappears from search and nobody can join it
                 $target->update(['status' => 'removed']);
                 $target->collaborationRequests()->where('status', 'pending')->update(['status' => 'rejected']);
+            } elseif ($target instanceof CrowdfundingCampaign) {
+                $target->update([
+                    'status' => 'suspended',
+                    'is_hidden' => true,
+                    'admin_feedback' => 'Suspended by an admin after a user report.',
+                ]);
             } elseif ($target instanceof NewsletterArticle) {
                 // Newsletter articles have no is_hidden column: rejecting them takes them off the newsletter
                 $target->update([
