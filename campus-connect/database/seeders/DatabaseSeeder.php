@@ -98,13 +98,14 @@ class DatabaseSeeder extends Seeder
             RegistrationAssistantDemoSeeder::class,
         ]);
 
-                // 7. Member 2: second demo admin, Borrowing Hub, Campus Queue and Campus Food
+        // 7. Member 2: second demo admin, Borrowing Hub, Campus Queue, Campus Food & Faculty Directory
         $this->call([
             AdminSeeder::class,
             BorrowDemoSeeder::class,
             QueueDemoSeeder::class,
             FoodDemoSeeder::class,
             EventDemoSeeder::class,
+            FacultyProfileSeeder::class,
         ]);
 
 
